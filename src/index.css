@@ -1,0 +1,332 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-midnight: #0d0f17;
+    --card-glass: rgba(16, 19, 28, 0.58);
+    --card-border: rgba(255, 255, 255, 0.085);
+    --panel-inner: rgba(255, 255, 255, 0.032);
+    --panel-border: rgba(255, 255, 255, 0.075);
+  }
+
+  html {
+    scrollbar-gutter: stable both-edges;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #0d0f17;
+    color: #f8fafc;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[lang="ar"],
+  html[lang="ar"] body {
+    font-family: "IBM Plex Sans Arabic", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+/* Preserve crisp Arabic ligatures by disabling negative English tracking in Arabic */
+html[lang="ar"] .auth-heading,
+html[lang="ar"] .bento-headline,
+html[lang="ar"] .bento-kpi-value {
+  letter-spacing: 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fluid Dashboard Shell & Responsive Bento Grid */
+.dashboard-shell {
+  width: min(92vw, 96%);
+  max-width: 1520px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-top: clamp(18px, 1.8vw, 30px);
+  padding-bottom: clamp(32px, 3vw, 56px);
+  box-sizing: border-box;
+}
+
+.bento-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  gap: clamp(16px, 1.4vw, 24px);
+  align-items: stretch;
+}
+
+.bento-col {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 1.4vw, 24px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.ops-scroll-host {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.ops-scroll-viewport {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  scroll-snap-type: y proximity;
+  scroll-padding-top: 36px;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-shell {
+    width: 96vw;
+  }
+
+  .bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ops-scroll-host {
+    position: static;
+    flex: none;
+  }
+
+  .ops-scroll-viewport {
+    position: static;
+    max-height: 294px;
+  }
+}
+
+/* Fluid Auth Card Sizing */
+.auth-card-shell {
+  width: clamp(360px, 30vw, 460px);
+}
+
+@media (max-width: 640px) {
+  .auth-card-shell {
+    width: 92vw;
+  }
+}
+
+.auth-card {
+  position: relative;
+  border-radius: 16px;
+  background: rgba(16, 19, 28, 0.58);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.65);
+}
+
+.auth-card-pad {
+  padding: clamp(24px, 2.4vw, 36px);
+}
+
+.auth-heading {
+  font-size: clamp(1.38rem, 1.65vw, 1.75rem);
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+}
+
+.auth-body {
+  font-size: clamp(0.875rem, 0.94vw, 0.96rem);
+}
+
+.auth-input {
+  min-height: 44px;
+  font-size: clamp(0.88rem, 0.95vw, 0.96rem);
+}
+
+.auth-primary-btn {
+  min-height: 44px;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0b0d14;
+  font-weight: 600;
+  font-size: clamp(0.88rem, 0.95vw, 0.96rem);
+  transition:
+    background-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.auth-primary-btn:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.auth-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Fluid Dashboard Typography & Spacing Tokens */
+.bento-card-pad {
+  padding: clamp(22px, 2vw, 32px);
+}
+
+.bento-headline {
+  font-size: clamp(1.2rem, 1.4vw, 1.65rem);
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+}
+
+.bento-kpi-value {
+  font-size: clamp(1.6rem, 2.2vw, 2.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-table-text {
+  font-size: clamp(0.84rem, 0.9vw, 0.95rem);
+}
+
+.bento-chart-height {
+  height: clamp(210px, 23vh, 320px);
+}
+
+/* Bento Glass Cards — translucent frosted glass letting crisp GradientASCII shine through */
+.bento-card {
+  position: relative;
+  border-radius: 16px;
+  background: rgba(16, 19, 28, 0.58);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.65);
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.bento-card:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+
+.bento-card-aurora {
+  background: linear-gradient(
+    152deg,
+    rgba(56, 38, 98, 0.32) 0%,
+    rgba(19, 22, 34, 0.54) 50%,
+    rgba(16, 19, 28, 0.6) 100%
+  );
+  border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Card Header Icon Square */
+.bento-icon-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(11, 13, 20, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-top-color: rgba(255, 255, 255, 0.17);
+  color: #f8fafc;
+  flex-shrink: 0;
+}
+
+/* Seamless Frosted Inner Panels */
+.bento-inner {
+  border-radius: 12px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.036) 0%,
+    rgba(15, 17, 26, 0.44) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Neutral Monochrome KPI Glass Tiles */
+.kpi-tile {
+  position: relative;
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.kpi-tile:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.028) 100%
+  );
+}
+
+/* Subtle Radar Concentric Rings */
+.radar-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  pointer-events: none;
+}
+
+/* Clean quiet glass inputs */
+.glass-input {
+  width: 100%;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.038);
+  border: 1px solid rgba(255, 255, 255, 0.095);
+  color: #f8fafc;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.glass-input::placeholder {
+  color: #64748b;
+}
+
+.glass-input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Subtle slim scrollbars */
+.dark-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+}
+
+.dark-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.dark-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dark-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+  border-radius: 9999px;
+}
+
+.dark-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.38);
+}
