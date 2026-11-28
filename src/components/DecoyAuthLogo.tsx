@@ -4,25 +4,14 @@ export function DecoyAuthMark({ className = 'h-[18px] w-[18px]' }: { className?:
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
       fill="none"
+      stroke="#F8FAFC"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={className}
       aria-hidden="true"
     >
-      <path
-        d="M12 2.25 20.25 7v10L12 21.75 3.75 17V7L12 2.25Z"
-        stroke="#F8FAFC"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12 6.5 16.75 9.25v5.5L12 17.5 7.25 14.75v-5.5L12 6.5Z"
-        stroke="#F8FAFC"
-        strokeOpacity="0.45"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12" r="1.65" fill="#F8FAFC" />
+      <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" />
     </svg>
   );
 }
@@ -30,7 +19,7 @@ export function DecoyAuthMark({ className = 'h-[18px] w-[18px]' }: { className?:
 export function DecoyAuthBrand({ className = '' }: { className?: string }) {
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`}>
-      <span className="bento-icon-pill">
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-white/10 bg-white/[0.05]">
         <DecoyAuthMark />
       </span>
       <span

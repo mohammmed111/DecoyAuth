@@ -1,22 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <rect width="32" height="32" rx="8" fill="#0B0D14" />
-  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="#FFFFFF" stroke-opacity="0.14" />
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="#FFFFFF" stroke-opacity="0.1" />
   <g transform="translate(4 4)">
     <path
-      d="M12 2.25 20.25 7v10L12 21.75 3.75 17V7L12 2.25Z"
+      d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z"
+      fill="none"
       stroke="#F8FAFC"
-      stroke-width="1.75"
+      stroke-width="1.8"
       stroke-linecap="round"
       stroke-linejoin="round"
     />
-    <path
-      d="M12 6.5 16.75 9.25v5.5L12 17.5 7.25 14.75v-5.5L12 6.5Z"
-      stroke="#F8FAFC"
-      stroke-opacity="0.45"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-    <circle cx="12" cy="12" r="1.65" fill="#F8FAFC" />
   </g>
 </svg>
