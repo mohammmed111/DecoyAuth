@@ -1,7 +1,7 @@
 const rawApiBase =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
-  (import.meta.env.VITE_API_URL as string | undefined) ||
-  'http://127.0.0.1:8000';
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  (import.meta.env.PROD ? '' : 'http://127.0.0.1:8000');
 const API_BASE = rawApiBase.replace(/\/+$/, '');
 
 const USER_TOKEN_KEY = 'decoyauth_user_token';
