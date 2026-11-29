@@ -1,4 +1,6 @@
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || 'http://127.0.0.1:8000';
+const API_BASE =
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  (import.meta.env.PROD ? '' : 'http://127.0.0.1:8000');
 
 const USER_TOKEN_KEY = 'decoyauth_user_token';
 const ADMIN_TOKEN_KEY = 'decoyauth_admin_token';

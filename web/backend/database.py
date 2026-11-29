@@ -8,6 +8,7 @@ Strictly separates:
 
 from __future__ import annotations
 
+import os
 import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -16,7 +17,11 @@ from typing import Any, Callable
 
 from security import hash_password
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = (
+    Path("/tmp/decoyauth_data")
+    if os.environ.get("VERCEL")
+    else Path(__file__).resolve().parent / "data"
+)
 AUTH_DB_PATH = DATA_DIR / "auth.db"
 HONEYCHECKER_DB_PATH = DATA_DIR / "honeychecker.db"
 

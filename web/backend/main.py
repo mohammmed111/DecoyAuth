@@ -127,16 +127,21 @@ def load_training_metrics() -> dict[str, Any]:
 
 
 _TRAINING_METRICS = load_training_metrics()
+_APP_INITIALIZED = False
+
+
+def _ensure_initialized() -> None:
+    global _APP_INITIALIZED
+    if _APP_INITIALIZED:
+        return
+    init_databases()
+    seed_demo_data_if_empty(generate_real_honeywords)
+    _APP_INITIALIZED = True
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    init_databases()
-    # Warm both trained PyTorch checkpoints once at startup for instant inference
-    for mt in ("lstm", "rnn"):
-        _, m_path, v_path = _ml_paths(mt)
-        _pytorch_get_generator(model_type=mt, model_path=m_path, vocab_path=v_path)
-    seed_demo_data_if_empty(generate_real_honeywords)
+    _ensure_initialized()
     yield
 
 
@@ -146,6 +151,13 @@ app = FastAPI(
     version="2.0.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def ensure_startup_middleware(request: Request, call_next):
+    _ensure_initialized()
+    return await call_next(request)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -157,6 +169,7 @@ app.add_middleware(
         "http://127.0.0.1:5174",
         "http://127.0.0.1:5175",
     ],
+    allow_origin_regex=r"^https://.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
