@@ -1,9 +1,21 @@
-﻿node_modules/
+﻿# Dependencies & Build Outputs
+node_modules/
 dist/
+
+# Python Bytecode & Virtual Environments
 __pycache__/
 *.pyc
+.venv/
+venv/
+
+# IDE & Environment Files
 .vscode/
 .env
+.DS_Store
+
+# Runtime SQLite Databases (created automatically on startup)
 *.db
+
+# Large Raw Datasets (trained weights in ml/ remain tracked)
 rockyou.txt
 processed_data.npz

@@ -112,8 +112,19 @@ html[lang="ar"] .bento-kpi-value {
   width: clamp(360px, 30vw, 460px);
 }
 
+.auth-split-shell {
+  width: clamp(780px, 64vw, 900px);
+}
+
+@media (max-width: 1023px) {
+  .auth-split-shell {
+    width: clamp(360px, 72vw, 520px);
+  }
+}
+
 @media (max-width: 640px) {
-  .auth-card-shell {
+  .auth-card-shell,
+  .auth-split-shell {
     width: 92vw;
   }
 }
@@ -121,12 +132,21 @@ html[lang="ar"] .bento-kpi-value {
 .auth-card {
   position: relative;
   border-radius: 16px;
-  background: rgba(16, 19, 28, 0.58);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.65);
+  background: rgba(16, 19, 28, 0.62);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.58);
+}
+
+.auth-split-aurora {
+  background: linear-gradient(
+    148deg,
+    rgba(56, 38, 98, 0.34) 0%,
+    rgba(19, 22, 34, 0.45) 48%,
+    rgba(16, 19, 28, 0.55) 100%
+  );
 }
 
 .auth-card-pad {
@@ -294,7 +314,8 @@ html[lang="ar"] .bento-kpi-value {
   color: #f8fafc;
   transition:
     border-color 160ms ease,
-    background-color 160ms ease;
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .glass-input::placeholder {
@@ -305,6 +326,16 @@ html[lang="ar"] .bento-kpi-value {
   outline: none;
   border-color: rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+
+.glass-input-error {
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.glass-input-error:focus {
+  border-color: rgba(248, 113, 113, 0.65);
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.12);
 }
 
 /* Subtle slim scrollbars */
