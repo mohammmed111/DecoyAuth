@@ -9,6 +9,7 @@ and real evaluation metrics from ml/training_history.json.
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import sys
 import time
@@ -18,12 +19,16 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None  # type: ignore[assignment]
+
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-# Locate ml/ directory and add it directly to sys.path so `from train_models import CharPasswordModel` resolves
+# Locate ml/ directory and add it directly to sys.path
 _BACKEND_DIR = Path(__file__).resolve().parent
 _CANDIDATE_ML_DIRS = [
     _BACKEND_DIR.parents[1] / "ml",  # d:\test\decoyDecoyAuth\ml
@@ -42,8 +47,9 @@ if str(ML_DIR) not in sys.path:
     sys.path.insert(0, str(ML_DIR))
 
 from generate_honeywords import (  # noqa: E402
-    generate_honeywords as _pytorch_generate_honeywords,
-    get_generator as _pytorch_get_generator,
+    ONNX_AVAILABLE,
+    TORCH_AVAILABLE,
+    generate_honeywords as _ml_generate_honeywords,
 )
 
 from database import (  # noqa: E402
@@ -65,12 +71,29 @@ from security import (  # noqa: E402
 )
 
 
+def _resolve_engine_mode() -> str:
+    forced = os.environ.get("DECOYAUTH_ENGINE", "").strip().lower()
+    if forced in ("onnx", "pytorch"):
+        return forced
+    if TORCH_AVAILABLE and (ML_DIR / "lstm_model.pt").is_file():
+        return "pytorch"
+    if ONNX_AVAILABLE and (ML_DIR / "lstm_model.onnx").is_file():
+        return "onnx"
+    raise RuntimeError(
+        "No supported ML inference backend available (install torch with *.pt or onnxruntime with *.onnx)."
+    )
+
+
+ENGINE_MODE = _resolve_engine_mode()
+
+
 def _ml_paths(model_type: str) -> tuple[str, str, str]:
     mt = "rnn" if (model_type or "").strip().lower() == "rnn" else "lstm"
-    model_path = ML_DIR / f"{mt}_model.pt"
+    ext = "onnx" if ENGINE_MODE == "onnx" else "pt"
+    model_path = ML_DIR / f"{mt}_model.{ext}"
     vocab_path = ML_DIR / "vocab.json"
     if not model_path.is_file():
-        raise FileNotFoundError(f"Trained checkpoint not found: {model_path}")
+        raise FileNotFoundError(f"Trained model not found: {model_path}")
     if not vocab_path.is_file():
         raise FileNotFoundError(f"Vocabulary file not found: {vocab_path}")
     return mt, str(model_path), str(vocab_path)
@@ -81,14 +104,15 @@ def generate_real_honeywords(
     num_passwords: int = 19,
     model_type: str = "lstm",
 ) -> list[str]:
-    """Invoke the real PyTorch LSTM/RNN HoneywordGenerator (no mock or fallback)."""
+    """Invoke the real LSTM/RNN generator via PyTorch (local) or ONNX Runtime (cloud)."""
     mt, model_path, vocab_path = _ml_paths(model_type)
-    return _pytorch_generate_honeywords(
+    return _ml_generate_honeywords(
         real_password=real_password,
         num_passwords=num_passwords,
         model_type=mt,
         model_path=model_path,
         vocab_path=vocab_path,
+        backend=ENGINE_MODE,
     )
 
 
@@ -111,15 +135,20 @@ def load_training_metrics() -> dict[str, Any]:
             "best_epoch": int(entry.get("best_epoch", len(entry.get("val_loss", [])))),
         }
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    ext = "onnx" if ENGINE_MODE == "onnx" else "pt"
+    device = (
+        "cuda"
+        if (ENGINE_MODE == "pytorch" and torch is not None and torch.cuda.is_available())
+        else "cpu"
+    )
     return {
-        "mode": "pytorch",
+        "mode": ENGINE_MODE,
         "device": device,
         "lstm": extract("lstm"),
         "rnn": extract("rnn"),
         "models_present": {
-            "lstm": (ML_DIR / "lstm_model.pt").is_file(),
-            "rnn": (ML_DIR / "rnn_model.pt").is_file(),
+            "lstm": (ML_DIR / f"lstm_model.{ext}").is_file(),
+            "rnn": (ML_DIR / f"rnn_model.{ext}").is_file(),
             "vocab": (ML_DIR / "vocab.json").is_file(),
             "history": history_path.is_file(),
         },
@@ -559,7 +588,7 @@ def admin_overview(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
             "banned_accounts": max(banned_users, active_bans),
             "active_bans": active_bans,
             "lstm_test_accuracy": metrics["lstm"]["test_acc"],
-            "ml_mode": "pytorch",
+            "ml_mode": ENGINE_MODE,
             "device": metrics["device"],
         },
         "model_metrics": {
@@ -785,7 +814,7 @@ def admin_simulate_generate(
 
     return {
         "model_type": model_type,
-        "engine_mode": "pytorch",
+        "engine_mode": ENGINE_MODE,
         "device": _TRAINING_METRICS["device"],
         "latency_ms": elapsed_ms,
         "sugarword_index": sugarword_index,
