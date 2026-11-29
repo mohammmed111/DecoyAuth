@@ -162,6 +162,7 @@ async def ensure_startup_middleware(request: Request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://decoyauth.vercel.app",
         "http://localhost:5173",
         "http://localhost:5174",
         "http://localhost:5175",
@@ -247,6 +248,7 @@ def require_admin(authorization: str | None = Header(default=None)) -> dict[str,
 # Public / User Auth Routes
 # ---------------------------------------------------------------------------
 
+@app.get("/")
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
     return {

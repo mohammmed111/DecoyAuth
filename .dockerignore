@@ -1,0 +1,12 @@
+.git/
+node_modules/
+dist/
+src/
+public/
+.vscode/
+__pycache__/
+*.pyc
+*.db
+.env
+rockyou.txt
+processed_data.npz
