@@ -1,64 +1,150 @@
-import GradientASCII from '@/components/GradientASCII';
+import { useEffect, useRef } from 'react';
+
+const GLYPHS = ' .:=+xX0S8#@';
+const CELL_W = 16;
+const CELL_H = 26;
 
 export function GlobalBackground() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let raf = 0;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let cols = 0;
+    let rows = 0;
+    let gradient: CanvasGradient | null = null;
+    let startTime = performance.now();
+
+    const resize = () => {
+      width = Math.max(1, window.innerWidth);
+      height = Math.max(1, window.innerHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      cols = Math.ceil(width / CELL_W) + 2;
+      rows = Math.ceil(height / CELL_H) + 2;
+
+      // Exact Figma Option 02 vertical violet -> indigo -> soft blue gradient
+      gradient = ctx.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, 'rgba(168, 85, 247, 0.78)');
+      gradient.addColorStop(0.45, 'rgba(124, 58, 237, 0.68)');
+      gradient.addColorStop(0.78, 'rgba(96, 165, 250, 0.46)');
+      gradient.addColorStop(1, 'rgba(13, 15, 23, 0.08)');
+    };
+
+    const draw = (now: number) => {
+      const t = (now - startTime) * 0.001;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.font = '400 13.5px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      if (gradient) {
+        ctx.fillStyle = gradient;
+      }
+
+      const maxIdx = GLYPHS.length - 1;
+      const offsetX = (width - cols * CELL_W) / 2 + CELL_W / 2;
+      const offsetY = (height - rows * CELL_H) / 2 + CELL_H / 2;
+
+      for (let r = 0; r < rows; r++) {
+        const y = offsetY + r * CELL_H;
+        const rowWave = Math.sin(r * 0.24 - t * 0.85);
+        for (let c = 0; c < cols; c++) {
+          const x = offsetX + c * CELL_W;
+          // Smooth flowing diagonal wave + subtle harmonic ripple (matching Option 02 ASCII cadence)
+          const wave1 = Math.sin(c * 0.19 + r * 0.14 - t * 1.15);
+          const wave2 = Math.cos(c * 0.11 - r * 0.17 + t * 0.75);
+          const shimmer = Math.sin((c * 1.7 + r * 2.3) * 0.35 + t * 1.6) * 0.16;
+          const intensity = 0.5 + 0.28 * wave1 + 0.18 * wave2 + 0.12 * rowWave + shimmer;
+          const clamped = Math.max(0, Math.min(1, intensity));
+          const idx = Math.round(clamped * maxIdx);
+          if (idx === 0) continue;
+
+          ctx.globalAlpha = 0.22 + clamped * 0.24;
+          ctx.fillText(GLYPHS[idx], x, y);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      raf = requestAnimationFrame(draw);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!raf) {
+        startTime = performance.now();
+        raf = requestAnimationFrame(draw);
+      }
+    };
+
+    resize();
+    raf = requestAnimationFrame(draw);
+
+    window.addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#0D0F17]"
     >
-      {/* Balanced full-viewport deep violet-indigo ambient aurora (softer top edge) */}
+      {/* Exact Figma Option 02 Ambient Aurora Layers (Deep Violet / Indigo) */}
       <div className="pointer-events-none fixed inset-0 h-screen w-screen">
+        {/* Top-left Violet Aurora (#9333EA) */}
         <div
-          className="absolute -top-40 left-[4%] h-[56vh] w-[70vw] rounded-full blur-[125px]"
+          className="absolute -top-[16vh] left-[4vw] h-[58vh] w-[68vw] rounded-full blur-[155px]"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(139,92,246,0.34) 0%, rgba(109,40,217,0.24) 45%, rgba(79,70,229,0.12) 74%, transparent 90%)',
+              'radial-gradient(ellipse at center, rgba(147,51,234,0.34) 0%, rgba(124,58,237,0.20) 48%, transparent 78%)',
           }}
         />
+
+        {/* Top-right Indigo Aurora (#4F46E5) */}
         <div
-          className="absolute -top-32 right-[4%] h-[48vh] w-[54vw] rounded-full blur-[125px]"
+          className="absolute -top-[13vh] right-[2vw] h-[54vh] w-[58vw] rounded-full blur-[155px]"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(124,58,237,0.26) 0%, rgba(59,130,246,0.18) 55%, transparent 86%)',
+              'radial-gradient(ellipse at center, rgba(79,70,229,0.28) 0%, rgba(99,102,241,0.16) 52%, transparent 80%)',
           }}
         />
+
+        {/* Bottom-center Deep Violet Glow (#6D28D9) */}
         <div
-          className="absolute -bottom-28 left-[16%] h-[46vh] w-[68vw] rounded-full blur-[130px]"
+          className="absolute -bottom-[14vh] left-[16vw] h-[48vh] w-[68vw] rounded-full blur-[165px]"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(109,40,217,0.28) 0%, rgba(79,70,229,0.20) 52%, transparent 86%)',
+              'radial-gradient(ellipse at center, rgba(109,40,217,0.24) 0%, rgba(79,70,229,0.14) 54%, transparent 82%)',
           }}
         />
       </div>
 
-      {/* Crisp deep violet-indigo GradientASCII matrix — full 100vw x 100vh edge-to-edge */}
-      <div className="pointer-events-none fixed inset-0 h-screen w-screen opacity-[0.68]">
-        <GradientASCII
-          colors={['#5b21b6', '#7c3aed', '#a855f7', '#60a5fa', '#93c5fd']}
-          shape="horizon"
-          characters=" =+xX0S8#@"
-          cellSize={18}
-          density={0.86}
-          glyphOpacity={0.95}
-          gradientOpacity={0.92}
-          glow={0.34}
-          softness={0.76}
-          scale={1.45}
-          flicker={0.28}
-          flow={0.72}
-          speed={0.85}
-          grain={0.04}
-          intro={false}
-        />
-      </div>
-
-      {/* Soft top-edge darkening (~20% softer at very top) + gentle lower depth */}
-      <div
-        className="pointer-events-none fixed inset-0 h-screen w-screen"
-        style={{
-          background:
-            'linear-gradient(180deg, rgba(13,15,23,0.30) 0%, rgba(13,15,23,0.10) 28%, rgba(13,15,23,0.16) 64%, rgba(13,15,23,0.38) 100%)',
-        }}
+      {/* Full Edge-to-Edge Animated ASCII Matrix Canvas (Option 02 exact aesthetic) */}
+      <canvas
+        ref={canvasRef}
+        className="pointer-events-none fixed inset-0 block h-screen w-screen"
       />
     </div>
   );
