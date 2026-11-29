@@ -609,7 +609,6 @@ const GradientASCII = ({
     let grainClock = 0;
     let raf = 0;
     let last = 0;
-    let visible = true;
     let disposed = false;
     let ready = !parallel;
 
@@ -657,6 +656,8 @@ const GradientASCII = ({
       const u = program.uniforms;
       const cellH = s.cellSize * view.ratio;
       const cellW = cellH * (ATLAS_CELL_W / ATLAS_CELL_H);
+      const cols = Math.ceil(width / cellW) + 2;
+      const rows = Math.ceil(height / cellH) + 2;
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, fieldTarget.textures[0]);
       gl.uniform1i(u.uField, 0);
@@ -670,14 +671,14 @@ const GradientASCII = ({
       gl.uniform2f(u.uCell, cellW, cellH);
       gl.uniform2f(
         u.uOffset,
-        (width - Math.ceil(width / cellW) * cellW) / 2,
-        (height - Math.ceil(height / cellH) * cellH) / 2
+        (width - cols * cellW) / 2,
+        (height - rows * cellH) / 2
       );
       gl.uniform2f(u.uAtlasGrid, atlas.grid[0], atlas.grid[1]);
       gl.uniform1f(u.uCount, atlas.count);
       gl.uniform1f(u.uDensity, s.density);
       gl.uniform1f(u.uOpacity, s.glyphOpacity);
-      gl.uniform1f(u.uFlicker, reduce ? 0 : s.flicker);
+      gl.uniform1f(u.uFlicker, s.flicker);
       gl.uniform1f(u.uDepth, s.depthOfField);
       gl.uniform1f(u.uGlyphTime, glyphTime);
       gl.uniform1f(u.uSeedValue, s.variation);
@@ -755,8 +756,8 @@ const GradientASCII = ({
 
     const resize = () => {
       const s = settingsRef.current;
-      view.width = Math.max(1, container.clientWidth);
-      view.height = Math.max(1, container.clientHeight);
+      view.width = Math.max(1, container.clientWidth, window.innerWidth);
+      view.height = Math.max(1, container.clientHeight, window.innerHeight);
       view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(view.width * view.ratio));
       canvas.height = Math.max(1, Math.round(view.height * view.ratio));
@@ -806,7 +807,7 @@ const GradientASCII = ({
 
     const frame = (now: number) => {
       raf = 0;
-      if (disposed || !visible || document.hidden) return;
+      if (disposed || document.hidden) return;
       if (!ready) {
         if (!gl.isContextLost() && !linked()) {
           raf = requestAnimationFrame(frame);
@@ -821,25 +822,21 @@ const GradientASCII = ({
       const s = settingsRef.current;
       const dt = last ? clamp((now - last) / 1000, 0.001, 0.05) : 1 / 60;
       last = now;
-      if (!reduce) {
-        time += dt * s.speed * 0.5;
-        glyphTime += dt * Math.max(s.speed, 0.15);
-      }
+      time += dt * Math.max(s.speed, 0.2) * 0.55;
+      glyphTime += dt * Math.max(s.speed, 0.25);
       if (introClock < 1) introClock = Math.min(1, introClock + dt / INTRO_SECONDS);
       grainClock += dt;
-      if (!reduce && grainClock > 1 / 24) {
+      if (grainClock > 1 / 24) {
         grainClock = 0;
         frameSeed = (frameSeed + 1) % 97;
       }
       updateInput(dt);
       draw();
-      const busy = !reduce || introClock < 1 || clicks.length > 0 || trail.length > 0;
-      if (busy) raf = requestAnimationFrame(frame);
-      else last = 0;
+      raf = requestAnimationFrame(frame);
     };
 
     function wake() {
-      if (!raf && !disposed && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!raf && !disposed && !document.hidden) raf = requestAnimationFrame(frame);
     }
 
     const locate = (event: PointerEvent) => {
@@ -887,14 +884,7 @@ const GradientASCII = ({
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
-    const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(entry => entry.isIntersecting);
-      if (visible) {
-        last = 0;
-        wake();
-      }
-    });
-    intersection.observe(container);
+    window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
@@ -907,7 +897,7 @@ const GradientASCII = ({
       cancelAnimationFrame(raf);
       wakeRef.current = null;
       resizeObserver.disconnect();
-      intersection.disconnect();
+      window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('visibilitychange', onVisibility);

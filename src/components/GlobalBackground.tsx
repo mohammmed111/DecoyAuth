@@ -4,10 +4,10 @@ export function GlobalBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#0D0F17]"
+      className="pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#0D0F17]"
     >
       {/* Balanced full-viewport deep violet-indigo ambient aurora (softer top edge) */}
-      <div className="pointer-events-none absolute inset-0">
+      <div className="pointer-events-none fixed inset-0 h-screen w-screen">
         <div
           className="absolute -top-40 left-[4%] h-[56vh] w-[70vw] rounded-full blur-[125px]"
           style={{
@@ -31,29 +31,30 @@ export function GlobalBackground() {
         />
       </div>
 
-      {/* Crisp deep violet-indigo GradientASCII matrix */}
-      <div className="pointer-events-none absolute inset-0 opacity-[0.68]">
+      {/* Crisp deep violet-indigo GradientASCII matrix — full 100vw x 100vh edge-to-edge */}
+      <div className="pointer-events-none fixed inset-0 h-screen w-screen opacity-[0.68]">
         <GradientASCII
           colors={['#5b21b6', '#7c3aed', '#a855f7', '#60a5fa', '#93c5fd']}
           shape="horizon"
           characters=" =+xX0S8#@"
           cellSize={18}
-          density={0.84}
+          density={0.86}
           glyphOpacity={0.95}
           gradientOpacity={0.92}
           glow={0.34}
-          softness={0.72}
-          scale={1.34}
-          flicker={0.22}
-          flow={0.55}
-          speed={0.62}
+          softness={0.76}
+          scale={1.45}
+          flicker={0.28}
+          flow={0.72}
+          speed={0.85}
           grain={0.04}
+          intro={false}
         />
       </div>
 
       {/* Soft top-edge darkening (~20% softer at very top) + gentle lower depth */}
       <div
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none fixed inset-0 h-screen w-screen"
         style={{
           background:
             'linear-gradient(180deg, rgba(13,15,23,0.30) 0%, rgba(13,15,23,0.10) 28%, rgba(13,15,23,0.16) 64%, rgba(13,15,23,0.38) 100%)',
