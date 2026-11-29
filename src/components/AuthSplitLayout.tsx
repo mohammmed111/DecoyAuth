@@ -95,7 +95,7 @@ export function AuthSplitLayout({ variant, children, footer }: AuthSplitLayoutPr
               {showcase.tiles.map(tile => (
                 <div
                   key={tile.label}
-                  className="rounded-[12px] border border-white/[0.08] bg-white/[0.035] px-3.5 py-3.5"
+                  className="rounded-[12px] border border-white/[0.085] bg-[rgba(18,21,32,0.95)] px-3.5 py-3.5"
                 >
                   <div
                     dir={tile.ltr ? 'ltr' : undefined}

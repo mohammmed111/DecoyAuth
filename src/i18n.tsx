@@ -413,7 +413,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       dir="ltr"
       role="group"
       aria-label="Language switcher"
-      className={`inline-flex items-center rounded-lg border border-white/[0.1] bg-[#10121C]/75 p-0.5 backdrop-blur-md ${className}`}
+      className={`inline-flex items-center rounded-lg border border-white/[0.09] bg-[rgba(12,14,22,0.92)] p-0.5 backdrop-blur-[20px] ${className}`}
     >
       <button
         type="button"

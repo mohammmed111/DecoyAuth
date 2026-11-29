@@ -154,8 +154,8 @@ export function DashboardPage() {
   return (
     <div className="flex min-h-svh w-full flex-col items-center text-[#F8FAFC]">
       <div className="dashboard-shell mx-auto">
-        {/* Minimal Frosted Top Navbar */}
-        <header className="mb-6 flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.085] border-t-white/[0.14] bg-[rgba(16,19,28,0.58)] px-5 py-3 backdrop-blur-[16px]">
+        {/* Minimal Obsidian Top Navbar */}
+        <header className="mb-6 flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] border-t-white/[0.14] bg-[rgba(12,14,22,0.92)] px-5 py-3 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-[20px]">
           <DecoyAuthBrand />
 
           <div className="flex flex-wrap items-center gap-2">
@@ -402,7 +402,7 @@ export function DashboardPage() {
                     />
                   </div>
 
-                  <div className="flex-1 rounded-2xl border border-white/[0.09] border-t-white/[0.15] bg-white/[0.05] px-4 py-3 backdrop-blur-xl">
+                  <div className="flex-1 rounded-2xl border border-white/[0.09] border-t-white/[0.14] bg-[rgba(18,21,32,0.95)] px-4 py-3 backdrop-blur-xl">
                     <div className="tabular flex flex-wrap items-center gap-2 text-[11.5px] text-slate-400">
                       <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
                         <span

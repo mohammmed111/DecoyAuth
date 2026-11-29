@@ -209,7 +209,7 @@ export function RegisterPage() {
           <div
             role="radiogroup"
             aria-label={t.generationModel}
-            className="grid grid-cols-2 gap-1 rounded-[10px] border border-white/[0.08] bg-white/[0.03] p-1"
+            className="grid grid-cols-2 gap-1 rounded-[10px] border border-white/[0.09] bg-[rgba(18,21,32,0.95)] p-1"
           >
             {(
               [
