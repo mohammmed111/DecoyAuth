@@ -53,6 +53,14 @@ from generate_honeywords import (  # noqa: E402
 )
 
 from database import (  # noqa: E402
+    BOOL_FALSE,
+    BOOL_TRUE,
+    DB_BACKEND,
+    LIKE_OP,
+    T_BANS,
+    T_EVENTS,
+    T_SWEETWORDS,
+    T_USERS,
     get_auth_conn,
     get_sugarword_index,
     init_databases,
@@ -283,6 +291,7 @@ def health_check() -> dict[str, Any]:
     return {
         "status": "ok",
         "service": "DecoyAuth API",
+        "database": DB_BACKEND,
         "ml": _TRAINING_METRICS,
         "timestamp": utc_now_iso(),
     }
@@ -299,7 +308,7 @@ def register_user(body: RegisterRequest, request: Request) -> dict[str, Any]:
 
     with get_auth_conn() as auth:
         existing = auth.execute(
-            "SELECT id FROM users WHERE LOWER(username) = LOWER(?)",
+            f"SELECT id FROM {T_USERS} WHERE LOWER(username) = LOWER(?)",
             (username,),
         ).fetchone()
         if existing:
@@ -344,7 +353,7 @@ def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
 
         # 2. Fetch user
         user = auth.execute(
-            "SELECT id, username, email, model_type, created_at, is_banned FROM users WHERE LOWER(username) = LOWER(?)",
+            f"SELECT id, username, email, model_type, created_at, is_banned FROM {T_USERS} WHERE LOWER(username) = LOWER(?)",
             (username,),
         ).fetchone()
 
@@ -360,9 +369,9 @@ def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
             auth.commit()
             raise HTTPException(status_code=401, detail="Invalid credentials")
 
-        # 3. Verify against all 20 hashed sweetwords in auth.db
+        # 3. Verify against all 20 hashed sweetwords in auth store
         rows = auth.execute(
-            "SELECT sweetword_index, password_hash FROM sweetwords WHERE user_id = ? ORDER BY sweetword_index ASC",
+            f"SELECT sweetword_index, password_hash FROM {T_SWEETWORDS} WHERE user_id = ? ORDER BY sweetword_index ASC",
             (user["id"],),
         ).fetchall()
 
@@ -385,7 +394,7 @@ def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
             auth.commit()
             raise HTTPException(status_code=401, detail="Invalid credentials")
 
-        # 5. Query isolated honeychecker.db to compare matched_index vs sugarword_index
+        # 5. Query isolated honeychecker store to compare matched_index vs sugarword_index
         sugarword_index = get_sugarword_index(int(user["id"]))
 
         if sugarword_index is not None and matched_index == sugarword_index:
@@ -427,11 +436,11 @@ def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
             severity="CRITICAL",
             details=breach_msg,
         )
-        auth.execute("UPDATE users SET is_banned = 1 WHERE id = ?", (user["id"],))
+        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_TRUE} WHERE id = ?", (user["id"],))
         auth.execute(
-            """
-            INSERT INTO bans (username, ip_address, reason, banned_at, active)
-            VALUES (?, ?, ?, ?, 1)
+            f"""
+            INSERT INTO {T_BANS} (username, ip_address, reason, banned_at, active)
+            VALUES (?, ?, ?, ?, {BOOL_TRUE})
             """,
             (
                 user["username"],
@@ -449,15 +458,17 @@ def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
 def get_current_user(session: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
     with get_auth_conn() as auth:
         user = auth.execute(
-            "SELECT id, username, email, model_type, created_at, is_banned FROM users WHERE id = ?",
+            f"SELECT id, username, email, model_type, created_at, is_banned FROM {T_USERS} WHERE id = ?",
             (session["user_id"],),
         ).fetchone()
-        if not user or user["is_banned"]:
+        if not user or bool(user["is_banned"]):
             raise HTTPException(status_code=401, detail="Session no longer active")
-        sw_count = auth.execute(
-            "SELECT COUNT(*) AS c FROM sweetwords WHERE user_id = ?",
-            (user["id"],),
-        ).fetchone()["c"]
+        sw_count = int(
+            auth.execute(
+                f"SELECT COUNT(*) AS c FROM {T_SWEETWORDS} WHERE user_id = ?",
+                (user["id"],),
+            ).fetchone()["c"]
+        )
         return {
             "user": {
                 "id": user["id"],
@@ -491,18 +502,30 @@ def admin_overview(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
     now = datetime.now(timezone.utc)
 
     with get_auth_conn() as auth:
-        registered_users = auth.execute("SELECT COUNT(*) AS c FROM users").fetchone()["c"]
-        banned_users = auth.execute("SELECT COUNT(*) AS c FROM users WHERE is_banned = 1").fetchone()["c"]
-        active_bans = auth.execute("SELECT COUNT(*) AS c FROM bans WHERE active = 1").fetchone()["c"]
-        breach_attempts = auth.execute(
-            "SELECT COUNT(*) AS c FROM security_logs WHERE event_type = 'HONEYWORD_BREACH'"
-        ).fetchone()["c"]
-        total_attempts = auth.execute(
-            """
-            SELECT COUNT(*) AS c FROM security_logs
-            WHERE event_type IN ('LOGIN_SUCCESS', 'FAILED_LOGIN', 'HONEYWORD_BREACH', 'BLOCKED_ACCESS')
-            """
-        ).fetchone()["c"]
+        registered_users = int(auth.execute(f"SELECT COUNT(*) AS c FROM {T_USERS}").fetchone()["c"])
+        banned_users = int(
+            auth.execute(
+                f"SELECT COUNT(*) AS c FROM {T_USERS} WHERE is_banned = {BOOL_TRUE}"
+            ).fetchone()["c"]
+        )
+        active_bans = int(
+            auth.execute(
+                f"SELECT COUNT(*) AS c FROM {T_BANS} WHERE active = {BOOL_TRUE}"
+            ).fetchone()["c"]
+        )
+        breach_attempts = int(
+            auth.execute(
+                f"SELECT COUNT(*) AS c FROM {T_EVENTS} WHERE event_type = 'HONEYWORD_BREACH'"
+            ).fetchone()["c"]
+        )
+        total_attempts = int(
+            auth.execute(
+                f"""
+                SELECT COUNT(*) AS c FROM {T_EVENTS}
+                WHERE event_type IN ('LOGIN_SUCCESS', 'FAILED_LOGIN', 'HONEYWORD_BREACH', 'BLOCKED_ACCESS')
+                """
+            ).fetchone()["c"]
+        )
 
         day_buckets: list[tuple[str, str]] = []
         for offset in range(6, -1, -1):
@@ -516,8 +539,8 @@ def admin_overview(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
         )
 
         logs = auth.execute(
-            """
-            SELECT timestamp, event_type FROM security_logs
+            f"""
+            SELECT timestamp, event_type FROM {T_EVENTS}
             WHERE event_type IN ('LOGIN_SUCCESS', 'FAILED_LOGIN', 'HONEYWORD_BREACH', 'BLOCKED_ACCESS')
             """
         ).fetchall()
@@ -550,9 +573,9 @@ def admin_overview(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
         attempts_change_pct = round(((recent - prior) / prior) * 100)
 
         latest_breach = auth.execute(
-            """
+            f"""
             SELECT id, timestamp, username, ip_address, event_type, severity, details
-            FROM security_logs
+            FROM {T_EVENTS}
             WHERE event_type = 'HONEYWORD_BREACH'
             ORDER BY id DESC
             LIMIT 1
@@ -561,18 +584,18 @@ def admin_overview(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
 
         if not latest_breach:
             latest_breach = auth.execute(
-                """
+                f"""
                 SELECT id, timestamp, username, ip_address, event_type, severity, details
-                FROM security_logs
+                FROM {T_EVENTS}
                 ORDER BY id DESC
                 LIMIT 1
                 """
             ).fetchone()
 
         recent_alerts = auth.execute(
-            """
+            f"""
             SELECT id, timestamp, username, ip_address, event_type, severity, details
-            FROM security_logs
+            FROM {T_EVENTS}
             WHERE severity IN ('CRITICAL', 'WARNING')
             ORDER BY id DESC
             LIMIT 5
@@ -618,7 +641,9 @@ def admin_events(
 
     if search.strip():
         q = f"%{search.strip()}%"
-        clauses.append("(username LIKE ? OR ip_address LIKE ? OR event_type LIKE ? OR details LIKE ?)")
+        clauses.append(
+            f"(username {LIKE_OP} ? OR ip_address {LIKE_OP} ? OR event_type {LIKE_OP} ? OR details {LIKE_OP} ?)"
+        )
         params.extend([q, q, q, q])
 
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
@@ -627,7 +652,7 @@ def admin_events(
         rows = auth.execute(
             f"""
             SELECT id, timestamp, username, ip_address, event_type, severity, details
-            FROM security_logs
+            FROM {T_EVENTS}
             {where_sql}
             ORDER BY id DESC
             LIMIT ?
@@ -642,7 +667,7 @@ def admin_events(
 def admin_users(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
     with get_auth_conn() as auth:
         rows = auth.execute(
-            """
+            f"""
             SELECT
                 u.id,
                 u.username,
@@ -650,8 +675,8 @@ def admin_users(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
                 u.model_type,
                 u.created_at,
                 u.is_banned,
-                (SELECT COUNT(*) FROM sweetwords s WHERE s.user_id = u.id) AS sweetword_count
-            FROM users u
+                (SELECT COUNT(*) FROM {T_SWEETWORDS} s WHERE s.user_id = u.id) AS sweetword_count
+            FROM {T_USERS} u
             ORDER BY u.id DESC
             """
         ).fetchall()
@@ -676,17 +701,17 @@ def admin_ban_user(
 ) -> dict[str, Any]:
     with get_auth_conn() as auth:
         user = auth.execute(
-            "SELECT id, username, is_banned FROM users WHERE id = ?",
+            f"SELECT id, username, is_banned FROM {T_USERS} WHERE id = ?",
             (user_id,),
         ).fetchone()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
-        auth.execute("UPDATE users SET is_banned = 1 WHERE id = ?", (user_id,))
+        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_TRUE} WHERE id = ?", (user_id,))
         auth.execute(
-            """
-            INSERT INTO bans (username, ip_address, reason, banned_at, active)
-            VALUES (?, ?, ?, ?, 1)
+            f"""
+            INSERT INTO {T_BANS} (username, ip_address, reason, banned_at, active)
+            VALUES (?, ?, ?, ?, {BOOL_TRUE})
             """,
             (user["username"], body.ip_address, body.reason, utc_now_iso()),
         )
@@ -711,15 +736,15 @@ def admin_unban_user(
 ) -> dict[str, Any]:
     with get_auth_conn() as auth:
         user = auth.execute(
-            "SELECT id, username FROM users WHERE id = ?",
+            f"SELECT id, username FROM {T_USERS} WHERE id = ?",
             (user_id,),
         ).fetchone()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
-        auth.execute("UPDATE users SET is_banned = 0 WHERE id = ?", (user_id,))
+        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_FALSE} WHERE id = ?", (user_id,))
         auth.execute(
-            "UPDATE bans SET active = 0 WHERE LOWER(username) = LOWER(?) AND active = 1",
+            f"UPDATE {T_BANS} SET active = {BOOL_FALSE} WHERE LOWER(username) = LOWER(?) AND active = {BOOL_TRUE}",
             (user["username"],),
         )
         log_security_event(
@@ -739,10 +764,10 @@ def admin_unban_user(
 def admin_bans(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
     with get_auth_conn() as auth:
         rows = auth.execute(
-            """
+            f"""
             SELECT id, username, ip_address, reason, banned_at, active
-            FROM bans
-            WHERE active = 1
+            FROM {T_BANS}
+            WHERE active = {BOOL_TRUE}
             ORDER BY id DESC
             """
         ).fetchall()
@@ -766,22 +791,24 @@ def admin_unban_entry(
 ) -> dict[str, Any]:
     with get_auth_conn() as auth:
         ban = auth.execute(
-            "SELECT id, username, ip_address FROM bans WHERE id = ?",
+            f"SELECT id, username, ip_address FROM {T_BANS} WHERE id = ?",
             (ban_id,),
         ).fetchone()
         if not ban:
             raise HTTPException(status_code=404, detail="Ban record not found")
 
-        auth.execute("UPDATE bans SET active = 0 WHERE id = ?", (ban_id,))
+        auth.execute(f"UPDATE {T_BANS} SET active = {BOOL_FALSE} WHERE id = ?", (ban_id,))
 
         if ban["username"]:
-            remaining = auth.execute(
-                "SELECT COUNT(*) AS c FROM bans WHERE LOWER(username) = LOWER(?) AND active = 1",
-                (ban["username"],),
-            ).fetchone()["c"]
+            remaining = int(
+                auth.execute(
+                    f"SELECT COUNT(*) AS c FROM {T_BANS} WHERE LOWER(username) = LOWER(?) AND active = {BOOL_TRUE}",
+                    (ban["username"],),
+                ).fetchone()["c"]
+            )
             if remaining == 0:
                 auth.execute(
-                    "UPDATE users SET is_banned = 0 WHERE LOWER(username) = LOWER(?)",
+                    f"UPDATE {T_USERS} SET is_banned = {BOOL_FALSE} WHERE LOWER(username) = LOWER(?)",
                     (ban["username"],),
                 )
 
@@ -839,7 +866,7 @@ def admin_simulate_breach(
 
     with get_auth_conn() as auth:
         user = auth.execute(
-            "SELECT id, username, model_type FROM users WHERE LOWER(username) = LOWER(?)",
+            f"SELECT id, username, model_type FROM {T_USERS} WHERE LOWER(username) = LOWER(?)",
             (username,),
         ).fetchone()
         if not user:
@@ -864,11 +891,11 @@ def admin_simulate_breach(
             severity="CRITICAL",
             details=breach_msg,
         )
-        auth.execute("UPDATE users SET is_banned = 1 WHERE id = ?", (user["id"],))
+        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_TRUE} WHERE id = ?", (user["id"],))
         auth.execute(
-            """
-            INSERT INTO bans (username, ip_address, reason, banned_at, active)
-            VALUES (?, ?, ?, ?, 1)
+            f"""
+            INSERT INTO {T_BANS} (username, ip_address, reason, banned_at, active)
+            VALUES (?, ?, ?, ?, {BOOL_TRUE})
             """,
             (
                 user["username"],
