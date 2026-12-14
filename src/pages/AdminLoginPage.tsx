@@ -153,7 +153,7 @@ export function AdminLoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="auth-primary-btn admin-primary-btn mt-2 inline-flex w-full cursor-pointer items-center justify-center px-4"
+          className="auth-primary-btn mt-2 inline-flex w-full cursor-pointer items-center justify-center px-4"
         >
           {submitting ? t.signingIn : t.continueToConsole}
         </button>
