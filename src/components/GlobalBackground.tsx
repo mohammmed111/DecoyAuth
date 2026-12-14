@@ -59,6 +59,7 @@ export function GlobalBackground() {
       const maxIdx = GLYPHS.length - 1;
       const offsetX = (width - cols * CELL_W) / 2 + CELL_W / 2;
       const offsetY = (height - rows * CELL_H) / 2 + CELL_H / 2;
+      const isAppleGlass = document.documentElement.dataset.glass === 'apple';
 
       for (let r = 0; r < rows; r++) {
         const y = offsetY + r * CELL_H;
@@ -74,7 +75,13 @@ export function GlobalBackground() {
           const idx = Math.round(clamped * maxIdx);
           if (idx === 0) continue;
 
-          ctx.globalAlpha = 0.22 + clamped * 0.24;
+          if (isAppleGlass) {
+            const crestBoost =
+              clamped > 0.55 ? Math.pow((clamped - 0.55) / 0.45, 1.35) * 0.15 : 0;
+            ctx.globalAlpha = 0.2 + clamped * 0.24 + crestBoost;
+          } else {
+            ctx.globalAlpha = 0.22 + clamped * 0.24;
+          }
           ctx.fillText(GLYPHS[idx], x, y);
         }
       }
@@ -140,12 +147,26 @@ export function GlobalBackground() {
           }}
         />
 
-        {/* Soft Cyan Refraction Orb — invisible in base matte theme, active only under html[data-glass="apple"] */}
+        {/* Same-hue deep violet/indigo ambient refraction glows — active ONLY under html[data-glass="apple"] */}
         <div
-          className="glass-bg-cyan-orb opacity-0 absolute top-[26vh] right-[14vw] h-[44vh] w-[48vw] rounded-full blur-[145px]"
+          className="glass-aurora-orb-1 opacity-0 absolute top-[18vh] left-[18vw] h-[44vh] w-[42vw] rounded-full blur-[160px]"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(56,189,248,0.26) 0%, rgba(99,102,241,0.18) 52%, transparent 78%)',
+              'radial-gradient(ellipse at center, rgba(124,58,237,0.30) 0%, rgba(109,40,217,0.16) 50%, transparent 78%)',
+          }}
+        />
+        <div
+          className="glass-aurora-orb-2 opacity-0 absolute top-[24vh] right-[16vw] h-[42vh] w-[40vw] rounded-full blur-[165px]"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(79,70,229,0.28) 0%, rgba(99,102,241,0.14) 52%, transparent 78%)',
+          }}
+        />
+        <div
+          className="glass-aurora-orb-3 opacity-0 absolute bottom-[12vh] left-[28vw] h-[38vh] w-[44vw] rounded-full blur-[170px]"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(147,51,234,0.24) 0%, rgba(91,33,182,0.12) 52%, transparent 80%)',
           }}
         />
       </div>

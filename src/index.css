@@ -477,17 +477,66 @@ html[lang="ar"] .bento-kpi-compact {
    restore the exact matte obsidian theme with zero code changes.
    ===================================================================== */
 
-/* 1. Background Refraction Boost (purple / indigo / cyan shimmer behind glass) */
-html[data-glass="apple"] .glass-bg-aurora {
-  filter: saturate(1.38) brightness(1.22);
+/* 1. Background Refraction Boost (same-hue deep purple / indigo richness, dark edges preserved) */
+@keyframes glassAuroraDriftA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2.5vw, -2vh, 0) scale(1.06);
+  }
 }
 
-html[data-glass="apple"] .glass-bg-cyan-orb {
-  opacity: 0.92 !important;
+@keyframes glassAuroraDriftB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2.5vw, 2vh, 0) scale(1.05);
+  }
+}
+
+@keyframes glassAuroraDriftC {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.8vw, 1.8vh, 0) scale(1.04);
+  }
+}
+
+html[data-glass="apple"] .glass-bg-aurora {
+  filter: saturate(1.35) contrast(1.08);
+}
+
+html[data-glass="apple"] .glass-aurora-orb-1 {
+  opacity: 1 !important;
+  animation: glassAuroraDriftA 22s ease-in-out infinite;
+}
+
+html[data-glass="apple"] .glass-aurora-orb-2 {
+  opacity: 1 !important;
+  animation: glassAuroraDriftB 28s ease-in-out infinite;
+}
+
+html[data-glass="apple"] .glass-aurora-orb-3 {
+  opacity: 1 !important;
+  animation: glassAuroraDriftC 32s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-glass="apple"] .glass-aurora-orb-1,
+  html[data-glass="apple"] .glass-aurora-orb-2,
+  html[data-glass="apple"] .glass-aurora-orb-3 {
+    animation: none;
+  }
 }
 
 html[data-glass="apple"] .glass-bg-canvas {
-  filter: saturate(1.26) brightness(1.16);
+  filter: saturate(1.28) contrast(1.06);
 }
 
 /* 2. Primary Thick Smoked Frosted Surfaces (Auth Cards, Navbar, KPI, Chart, Alerts, Table Cards) */
