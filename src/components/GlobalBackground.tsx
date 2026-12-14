@@ -109,10 +109,10 @@ export function GlobalBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#0D0F17]"
+      className="glass-bg-backdrop pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#0D0F17]"
     >
       {/* Exact Figma Option 02 Ambient Aurora Layers (Deep Violet / Indigo) */}
-      <div className="pointer-events-none fixed inset-0 h-screen w-screen">
+      <div className="glass-bg-aurora pointer-events-none fixed inset-0 h-screen w-screen">
         {/* Top-left Violet Aurora (#9333EA) */}
         <div
           className="absolute -top-[16vh] left-[4vw] h-[58vh] w-[68vw] rounded-full blur-[155px]"
@@ -139,12 +139,21 @@ export function GlobalBackground() {
               'radial-gradient(ellipse at center, rgba(109,40,217,0.24) 0%, rgba(79,70,229,0.14) 54%, transparent 82%)',
           }}
         />
+
+        {/* Soft Cyan Refraction Orb — invisible in base matte theme, active only under html[data-glass="apple"] */}
+        <div
+          className="glass-bg-cyan-orb opacity-0 absolute top-[26vh] right-[14vw] h-[44vh] w-[48vw] rounded-full blur-[145px]"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(56,189,248,0.26) 0%, rgba(99,102,241,0.18) 52%, transparent 78%)',
+          }}
+        />
       </div>
 
       {/* Full Edge-to-Edge Animated ASCII Matrix Canvas (Option 02 exact aesthetic) */}
       <canvas
         ref={canvasRef}
-        className="pointer-events-none fixed inset-0 block h-screen w-screen"
+        className="glass-bg-canvas pointer-events-none fixed inset-0 block h-screen w-screen"
       />
     </div>
   );

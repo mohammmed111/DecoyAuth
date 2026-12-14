@@ -469,3 +469,236 @@ html[lang="ar"] .bento-kpi-compact {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* =====================================================================
+   === APPLE LIQUID GLASS THEME OVERRIDE ===
+   Strictly scoped to html[data-glass="apple"].
+   Remove data-glass="apple" from <html> in index.html to instantly
+   restore the exact matte obsidian theme with zero code changes.
+   ===================================================================== */
+
+/* 1. Background Refraction Boost (purple / indigo / cyan shimmer behind glass) */
+html[data-glass="apple"] .glass-bg-aurora {
+  filter: saturate(1.38) brightness(1.22);
+}
+
+html[data-glass="apple"] .glass-bg-cyan-orb {
+  opacity: 0.92 !important;
+}
+
+html[data-glass="apple"] .glass-bg-canvas {
+  filter: saturate(1.26) brightness(1.16);
+}
+
+/* 2. Primary Translucent Frosted Surfaces (Auth Cards, Navbar, Bento Cards) */
+html[data-glass="apple"] .auth-card,
+html[data-glass="apple"] .bento-card,
+html[data-glass="apple"] .dashboard-navbar {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(22, 24, 38, 0.34) 45%,
+    rgba(14, 16, 28, 0.42) 100%
+  ) !important;
+  backdrop-filter: blur(28px) saturate(190%) brightness(1.06) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05),
+    0 24px 60px -12px rgba(0, 0, 0, 0.55) !important;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    background-color 220ms ease;
+}
+
+html[data-glass="apple"] .bento-card-aurora {
+  background: linear-gradient(
+    145deg,
+    rgba(167, 139, 250, 0.13) 0%,
+    rgba(28, 24, 52, 0.34) 46%,
+    rgba(14, 16, 28, 0.44) 100%
+  ) !important;
+}
+
+html[data-glass="apple"] .auth-split-aurora {
+  background: linear-gradient(
+    148deg,
+    rgba(167, 139, 250, 0.14) 0%,
+    rgba(30, 24, 58, 0.30) 48%,
+    rgba(14, 16, 28, 0.36) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Subtle luminous glass hover lift without geometry shift */
+html[data-glass="apple"] .bento-card:hover {
+  border-color: rgba(255, 255, 255, 0.26) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.07),
+    0 26px 64px -12px rgba(0, 0, 0, 0.6),
+    0 0 28px -8px rgba(167, 139, 250, 0.16) !important;
+}
+
+/* 3. Layered Nested Glass (Inner Panels, Alert Cards, Tiles, Switcher, Table Headers) */
+html[data-glass="apple"] .bento-inner,
+html[data-glass="apple"] .glass-nested-tile,
+html[data-glass="apple"] .glass-alert-item,
+html[data-glass="apple"] .glass-lang-toggle,
+html[data-glass="apple"] .bento-icon-pill,
+html[data-glass="apple"] .glass-emblem {
+  background: rgba(255, 255, 255, 0.055) !important;
+  backdrop-filter: blur(16px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-glass="apple"] .glass-alert-item {
+  background: linear-gradient(
+    135deg,
+    rgba(239, 68, 68, 0.09) 0%,
+    rgba(255, 255, 255, 0.045) 100%
+  ) !important;
+  border-color: rgba(248, 113, 113, 0.24) !important;
+}
+
+html[data-glass="apple"] .glass-alert-item:hover {
+  border-color: rgba(248, 113, 113, 0.4) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(239, 68, 68, 0.13) 0%,
+    rgba(255, 255, 255, 0.07) 100%
+  ) !important;
+}
+
+html[data-glass="apple"] .dashboard-table-scroll {
+  background: rgba(255, 255, 255, 0.025) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-glass="apple"] .glass-table-head {
+  background: rgba(18, 22, 38, 0.56) !important;
+  backdrop-filter: blur(20px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
+  box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+html[data-glass="apple"] [role="tab"][aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.13) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
+/* Translucent Tinted Glass Pills & Status Badges */
+html[data-glass="apple"] .glass-pill {
+  background: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(14px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(165%) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.2) !important;
+}
+
+html[data-glass="apple"] .glass-badge-red {
+  background: rgba(239, 68, 68, 0.18) !important;
+  border-color: rgba(248, 113, 113, 0.34) !important;
+  color: #fecaca !important;
+}
+
+html[data-glass="apple"] .glass-badge-green {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
+  color: #a7f3d0 !important;
+}
+
+html[data-glass="apple"] .glass-badge-violet {
+  background: rgba(139, 92, 246, 0.18) !important;
+  border-color: rgba(167, 139, 250, 0.34) !important;
+  color: #ddd6fe !important;
+}
+
+/* 4. Recessed Glass Inputs & Browser Autofill Fix */
+html[data-glass="apple"] .glass-input {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+html[data-glass="apple"] .glass-input::placeholder {
+  color: rgba(235, 240, 255, 0.45);
+}
+
+html[data-glass="apple"] .glass-input:focus {
+  background: rgba(255, 255, 255, 0.095) !important;
+  border-color: rgba(255, 255, 255, 0.42) !important;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+html[data-glass="apple"] .glass-input-error {
+  border-color: rgba(248, 113, 113, 0.55) !important;
+}
+
+html[data-glass="apple"] .glass-input-error:focus {
+  border-color: rgba(248, 113, 113, 0.78) !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18) !important;
+}
+
+html[data-glass="apple"] input:-webkit-autofill,
+html[data-glass="apple"] input:-webkit-autofill:hover,
+html[data-glass="apple"] input:-webkit-autofill:focus,
+html[data-glass="apple"] input:-webkit-autofill:active {
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff !important;
+  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.06) inset !important;
+  box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.06) inset !important;
+  transition:
+    background-color 99999s ease-in-out 0s,
+    color 99999s ease-in-out 0s !important;
+}
+
+/* 5. Apple-Style Luminous Primary CTA Buttons & Crisp Typography Contrast */
+html[data-glass="apple"] .auth-primary-btn {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #090b12 !important;
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 10px 28px -8px rgba(255, 255, 255, 0.28);
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+}
+
+html[data-glass="apple"] .auth-primary-btn:hover:not(:disabled) {
+  background: #ffffff !important;
+  transform: translateY(-1px) scale(1.006);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 14px 34px -6px rgba(255, 255, 255, 0.4);
+}
+
+html[data-glass="apple"] .auth-primary-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.996);
+}
+
+html[data-glass="apple"] .fluid-heading,
+html[data-glass="apple"] .auth-heading,
+html[data-glass="apple"] .fluid-section-title,
+html[data-glass="apple"] .fluid-kpi {
+  color: #ffffff;
+}
+
+html[data-glass="apple"] .auth-body,
+html[data-glass="apple"] .text-\[\#94A3B8\] {
+  color: rgba(235, 240, 255, 0.72);
+}

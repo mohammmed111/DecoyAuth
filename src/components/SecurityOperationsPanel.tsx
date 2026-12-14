@@ -232,7 +232,7 @@ export function SecurityOperationsPanel({
         {/* TAB 1: BREACHES */}
         {activeTab === 'breaches' && (
           <table className="bento-table-text w-full min-w-[600px] border-collapse text-start">
-            <thead className="fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
+            <thead className="glass-table-head fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
               <tr className="border-b border-white/[0.06]">
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
@@ -281,10 +281,10 @@ export function SecurityOperationsPanel({
                       </td>
                       <td className="px-3 py-2 text-end whitespace-nowrap">
                         <span
-                          className={`fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
+                          className={`glass-pill fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
                             stillBanned
-                              ? 'border-red-500/25 bg-red-500/12 text-red-300'
-                              : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                              ? 'glass-badge-red border-red-500/25 bg-red-500/12 text-red-300'
+                              : 'glass-badge-green border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
                           }`}
                         >
                           <span
@@ -306,7 +306,7 @@ export function SecurityOperationsPanel({
         {/* TAB 2: LOGINS */}
         {activeTab === 'logins' && (
           <table className="bento-table-text w-full min-w-[600px] border-collapse text-start">
-            <thead className="fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
+            <thead className="glass-table-head fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
               <tr className="border-b border-white/[0.06]">
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
@@ -372,7 +372,7 @@ export function SecurityOperationsPanel({
         {/* TAB 3: REGISTRATIONS */}
         {activeTab === 'registrations' && (
           <table className="bento-table-text w-full min-w-[540px] border-collapse text-start">
-            <thead className="fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
+            <thead className="glass-table-head fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
               <tr className="border-b border-white/[0.06]">
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
@@ -416,9 +416,9 @@ export function SecurityOperationsPanel({
                       </td>
                       <td className="px-3 py-2 text-end whitespace-nowrap">
                         <span
-                          className={`fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
+                          className={`glass-pill fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
                             initialized
-                              ? 'border-violet-400/25 bg-violet-500/12 text-violet-200'
+                              ? 'glass-badge-violet border-violet-400/25 bg-violet-500/12 text-violet-200'
                               : 'border-amber-400/25 bg-amber-500/12 text-amber-200'
                           }`}
                         >
@@ -441,7 +441,7 @@ export function SecurityOperationsPanel({
         {/* TAB 4: USERS & BANNED */}
         {activeTab === 'users' && (
           <table className="bento-table-text w-full min-w-[520px] border-collapse text-start">
-            <thead className="fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
+            <thead className="glass-table-head fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
               <tr className="border-b border-white/[0.06]">
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">
@@ -477,10 +477,10 @@ export function SecurityOperationsPanel({
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       <span
-                        className={`fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
+                        className={`glass-pill fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
                           user.is_banned
-                            ? 'border-red-500/25 bg-red-500/12 text-red-300'
-                            : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                            ? 'glass-badge-red border-red-500/25 bg-red-500/12 text-red-300'
+                            : 'glass-badge-green border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
                         }`}
                       >
                         <span

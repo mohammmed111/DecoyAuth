@@ -196,7 +196,7 @@ export function DashboardPage() {
           <DecoyAuthBrand className="shrink-0" />
 
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-            <span className="fluid-caption hidden items-center gap-2 rounded-full border border-white/[0.085] bg-white/[0.035] px-3 py-1 font-medium whitespace-nowrap text-slate-300 md:inline-flex">
+            <span className="glass-pill fluid-caption hidden items-center gap-2 rounded-full border border-white/[0.085] bg-white/[0.035] px-3 py-1 font-medium whitespace-nowrap text-slate-300 md:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               {t.honeycheckerActive}
             </span>
@@ -309,10 +309,10 @@ export function DashboardPage() {
 
               <span
                 dir="ltr"
-                className={`fluid-badge tabular inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono font-medium ${
+                className={`glass-pill fluid-badge tabular inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono font-medium ${
                   breachAlerts.length > 0
-                    ? 'border-red-500/25 bg-red-500/12 text-red-300'
-                    : 'border-emerald-500/25 bg-emerald-500/12 text-emerald-300'
+                    ? 'glass-badge-red border-red-500/25 bg-red-500/12 text-red-300'
+                    : 'glass-badge-green border-emerald-500/25 bg-emerald-500/12 text-emerald-300'
                 }`}
               >
                 <span
@@ -340,7 +340,7 @@ export function DashboardPage() {
                   return (
                     <div
                       key={alert.id}
-                      className="rounded-xl border border-red-500/20 bg-[rgba(18,21,32,0.95)] px-3 py-2 transition-colors hover:border-red-500/35"
+                      className="glass-alert-item rounded-xl border border-red-500/20 bg-[rgba(18,21,32,0.95)] px-3 py-2 transition-colors hover:border-red-500/35"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -355,10 +355,10 @@ export function DashboardPage() {
                             {alert.ip_address}
                           </span>
                           <span
-                            className={`fluid-badge inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${
+                            className={`glass-pill fluid-badge inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${
                               alert.account_is_banned
-                                ? 'border-red-500/25 bg-red-500/12 text-red-300'
-                                : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                                ? 'glass-badge-red border-red-500/25 bg-red-500/12 text-red-300'
+                                : 'glass-badge-green border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
                             }`}
                           >
                             {alert.account_is_banned

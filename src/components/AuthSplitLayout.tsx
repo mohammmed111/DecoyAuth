@@ -37,14 +37,14 @@ export function AuthSplitLayout({ children, footer }: AuthSplitLayoutProps) {
 
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5">
               <DecoyAuthBrand />
-              <span className="fluid-caption inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-medium text-slate-300">
+              <span className="glass-pill fluid-caption inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-medium text-slate-300">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                 <span>{t.honeycheckerActive}</span>
               </span>
             </div>
 
             <div className="relative z-10 mt-5 hidden flex-col items-center text-center md:my-0 md:flex">
-              <div className="relative flex h-[52px] w-[52px] items-center justify-center rounded-full border border-white/[0.14] bg-[#141724]/92 text-[#F8FAFC]">
+              <div className="glass-emblem relative flex h-[52px] w-[52px] items-center justify-center rounded-full border border-white/[0.14] bg-[#141724]/92 text-[#F8FAFC]">
                 <Radar className="h-[22px] w-[22px]" />
               </div>
 
@@ -58,7 +58,7 @@ export function AuthSplitLayout({ children, footer }: AuthSplitLayoutProps) {
               {tiles.map(tile => (
                 <div
                   key={tile.label}
-                  className="rounded-[12px] border border-white/[0.085] bg-[rgba(18,21,32,0.95)] px-3.5 py-3"
+                  className="glass-nested-tile rounded-[12px] border border-white/[0.085] bg-[rgba(18,21,32,0.95)] px-3.5 py-3"
                 >
                   <div className="fluid-body font-mono font-semibold text-[#F8FAFC]">
                     {tile.value}
