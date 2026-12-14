@@ -19,7 +19,8 @@ export function GlobalBackground() {
     let dpr = 1;
     let cols = 0;
     let rows = 0;
-    let gradient: CanvasGradient | null = null;
+    let baseGradient: CanvasGradient | null = null;
+    let glassGradient: CanvasGradient | null = null;
     let startTime = performance.now();
 
     const resize = () => {
@@ -35,12 +36,19 @@ export function GlobalBackground() {
       cols = Math.ceil(width / CELL_W) + 2;
       rows = Math.ceil(height / CELL_H) + 2;
 
-      // Exact Figma Option 02 vertical violet -> indigo -> soft blue gradient
-      gradient = ctx.createLinearGradient(0, 0, 0, height);
-      gradient.addColorStop(0, 'rgba(168, 85, 247, 0.78)');
-      gradient.addColorStop(0.45, 'rgba(124, 58, 237, 0.68)');
-      gradient.addColorStop(0.78, 'rgba(96, 165, 250, 0.46)');
-      gradient.addColorStop(1, 'rgba(13, 15, 23, 0.08)');
+      // Exact midnight violet -> royal purple -> indigo vertical gradient
+      baseGradient = ctx.createLinearGradient(0, 0, 0, height);
+      baseGradient.addColorStop(0, 'rgba(168, 85, 247, 0.78)');
+      baseGradient.addColorStop(0.45, 'rgba(124, 58, 237, 0.68)');
+      baseGradient.addColorStop(0.78, 'rgba(99, 102, 241, 0.44)');
+      baseGradient.addColorStop(1, 'rgba(11, 13, 20, 0.08)');
+
+      // Richer same-hue royal violet/indigo gradient baked directly into canvas (zero CSS filter seams)
+      glassGradient = ctx.createLinearGradient(0, 0, 0, height);
+      glassGradient.addColorStop(0, 'rgba(168, 85, 247, 0.92)');
+      glassGradient.addColorStop(0.44, 'rgba(124, 58, 237, 0.82)');
+      glassGradient.addColorStop(0.78, 'rgba(99, 102, 241, 0.54)');
+      glassGradient.addColorStop(1, 'rgba(11, 13, 20, 0.10)');
     };
 
     const draw = (now: number) => {
@@ -49,24 +57,26 @@ export function GlobalBackground() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      ctx.font = '400 13.5px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.font =
+        '400 13.5px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
-      if (gradient) {
-        ctx.fillStyle = gradient;
+
+      const isAppleGlass = document.documentElement.dataset.glass === 'apple';
+      const activeGrad = isAppleGlass ? glassGradient : baseGradient;
+      if (activeGrad) {
+        ctx.fillStyle = activeGrad;
       }
 
       const maxIdx = GLYPHS.length - 1;
       const offsetX = (width - cols * CELL_W) / 2 + CELL_W / 2;
       const offsetY = (height - rows * CELL_H) / 2 + CELL_H / 2;
-      const isAppleGlass = document.documentElement.dataset.glass === 'apple';
 
       for (let r = 0; r < rows; r++) {
         const y = offsetY + r * CELL_H;
         const rowWave = Math.sin(r * 0.24 - t * 0.85);
         for (let c = 0; c < cols; c++) {
           const x = offsetX + c * CELL_W;
-          // Smooth flowing diagonal wave + subtle harmonic ripple (matching Option 02 ASCII cadence)
           const wave1 = Math.sin(c * 0.19 + r * 0.14 - t * 1.15);
           const wave2 = Math.cos(c * 0.11 - r * 0.17 + t * 0.75);
           const shimmer = Math.sin((c * 1.7 + r * 2.3) * 0.35 + t * 1.6) * 0.16;
@@ -77,7 +87,7 @@ export function GlobalBackground() {
 
           if (isAppleGlass) {
             const crestBoost =
-              clamped > 0.55 ? Math.pow((clamped - 0.55) / 0.45, 1.35) * 0.15 : 0;
+              clamped > 0.55 ? Math.pow((clamped - 0.55) / 0.45, 1.35) * 0.16 : 0;
             ctx.globalAlpha = 0.2 + clamped * 0.24 + crestBoost;
           } else {
             ctx.globalAlpha = 0.22 + clamped * 0.24;
@@ -116,65 +126,65 @@ export function GlobalBackground() {
   return (
     <div
       aria-hidden="true"
-      className="glass-bg-backdrop pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#0D0F17]"
+      className="glass-bg-backdrop pointer-events-none fixed inset-0 z-0 h-[100dvh] w-full overflow-hidden bg-[#0B0D14]"
     >
-      {/* Exact Figma Option 02 Ambient Aurora Layers (Deep Violet / Indigo) */}
-      <div className="glass-bg-aurora pointer-events-none fixed inset-0 h-screen w-screen">
-        {/* Top-left Violet Aurora (#9333EA) */}
+      {/* Pure multi-stop radial gradients (zero heavy CSS blur/filter tile seams in Chromium) */}
+      <div className="glass-bg-aurora pointer-events-none fixed inset-0 h-[100dvh] w-full overflow-hidden">
+        {/* Top-left Royal Violet Aurora (#7C3AED / #9333EA) */}
         <div
-          className="absolute -top-[16vh] left-[4vw] h-[58vh] w-[68vw] rounded-full blur-[155px]"
+          className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(147,51,234,0.34) 0%, rgba(124,58,237,0.20) 48%, transparent 78%)',
+              'radial-gradient(62% 52% at 22% 14%, rgba(147,51,234,0.34) 0%, rgba(124,58,237,0.18) 42%, transparent 74%)',
           }}
         />
 
-        {/* Top-right Indigo Aurora (#4F46E5) */}
+        {/* Top-right Deep Indigo Aurora (#4F46E5) */}
         <div
-          className="absolute -top-[13vh] right-[2vw] h-[54vh] w-[58vw] rounded-full blur-[155px]"
+          className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(79,70,229,0.28) 0%, rgba(99,102,241,0.16) 52%, transparent 80%)',
+              'radial-gradient(54% 48% at 78% 18%, rgba(79,70,229,0.28) 0%, rgba(99,102,241,0.14) 44%, transparent 74%)',
           }}
         />
 
         {/* Bottom-center Deep Violet Glow (#6D28D9) */}
         <div
-          className="absolute -bottom-[14vh] left-[16vw] h-[48vh] w-[68vw] rounded-full blur-[165px]"
+          className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(109,40,217,0.24) 0%, rgba(79,70,229,0.14) 54%, transparent 82%)',
+              'radial-gradient(62% 46% at 50% 92%, rgba(109,40,217,0.26) 0%, rgba(79,70,229,0.12) 45%, transparent 74%)',
           }}
         />
 
-        {/* Same-hue deep violet/indigo ambient refraction glows — active ONLY under html[data-glass="apple"] */}
+        {/* Slow-drifting same-hue Royal Violet / Indigo ambient glows — active ONLY under html[data-glass="apple"] */}
         <div
-          className="glass-aurora-orb-1 opacity-0 absolute top-[18vh] left-[18vw] h-[44vh] w-[42vw] rounded-full blur-[160px]"
+          className="glass-aurora-orb-1 pointer-events-none absolute -inset-[10%] opacity-0"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(124,58,237,0.30) 0%, rgba(109,40,217,0.16) 50%, transparent 78%)',
+              'radial-gradient(36% 34% at 32% 42%, rgba(124,58,237,0.30) 0%, rgba(109,40,217,0.14) 48%, transparent 74%)',
           }}
         />
         <div
-          className="glass-aurora-orb-2 opacity-0 absolute top-[24vh] right-[16vw] h-[42vh] w-[40vw] rounded-full blur-[165px]"
+          className="glass-aurora-orb-2 pointer-events-none absolute -inset-[10%] opacity-0"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(79,70,229,0.28) 0%, rgba(99,102,241,0.14) 52%, transparent 78%)',
+              'radial-gradient(34% 32% at 68% 36%, rgba(79,70,229,0.26) 0%, rgba(124,58,237,0.14) 48%, transparent 74%)',
           }}
         />
         <div
-          className="glass-aurora-orb-3 opacity-0 absolute bottom-[12vh] left-[28vw] h-[38vh] w-[44vw] rounded-full blur-[170px]"
+          className="glass-aurora-orb-3 pointer-events-none absolute -inset-[10%] opacity-0"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(147,51,234,0.24) 0%, rgba(91,33,182,0.12) 52%, transparent 80%)',
+              'radial-gradient(38% 34% at 52% 72%, rgba(168,85,247,0.24) 0%, rgba(91,33,182,0.12) 50%, transparent 76%)',
           }}
         />
       </div>
 
-      {/* Full Edge-to-Edge Animated ASCII Matrix Canvas (Option 02 exact aesthetic) */}
+      {/* Full Edge-to-Edge Animated ASCII Matrix Canvas */}
       <canvas
         ref={canvasRef}
-        className="glass-bg-canvas pointer-events-none fixed inset-0 block h-screen w-screen"
+        className="glass-bg-canvas pointer-events-none fixed inset-0 block h-[100dvh] w-full"
       />
     </div>
   );

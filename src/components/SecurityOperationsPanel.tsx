@@ -272,7 +272,10 @@ export function SecurityOperationsPanel({
                         </span>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                        <span
+                          dir="ltr"
+                          className="glass-ip-pill fluid-caption tabular inline-block rounded-md border border-white/[0.12] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[#F1F5F9]"
+                        >
                           {ev.ip_address}
                         </span>
                       </td>
@@ -342,7 +345,10 @@ export function SecurityOperationsPanel({
                         </span>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                        <span
+                          dir="ltr"
+                          className="glass-ip-pill fluid-caption tabular inline-block rounded-md border border-white/[0.12] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[#F1F5F9]"
+                        >
                           {ev.ip_address}
                         </span>
                       </td>
@@ -410,7 +416,10 @@ export function SecurityOperationsPanel({
                         </span>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                        <span
+                          dir="ltr"
+                          className="glass-ip-pill fluid-caption tabular inline-block rounded-md border border-white/[0.12] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[#F1F5F9]"
+                        >
                           {ev.ip_address}
                         </span>
                       </td>

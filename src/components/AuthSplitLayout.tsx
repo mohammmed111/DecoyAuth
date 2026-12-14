@@ -43,7 +43,17 @@ export function AuthSplitLayout({ children, footer }: AuthSplitLayoutProps) {
             </div>
 
             <div className="relative z-10 mt-5 hidden flex-col items-center text-center md:my-0 md:flex">
-              <DecoyAuthMark className="h-[clamp(56px,5vw,76px)]" />
+              <div className="relative flex items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-9 rounded-full"
+                  style={{
+                    background:
+                      'radial-gradient(circle at center, rgba(124, 58, 237, 0.42) 0%, rgba(147, 51, 234, 0.18) 46%, transparent 74%)',
+                  }}
+                />
+                <DecoyAuthMark className="relative z-10 h-[clamp(56px,5vw,76px)]" />
+              </div>
 
               <h2 className="fluid-section-title mt-3.5 font-semibold text-[#F8FAFC]">
                 {t.splitAdminTitle}
@@ -66,8 +76,8 @@ export function AuthSplitLayout({ children, footer }: AuthSplitLayoutProps) {
             </div>
           </aside>
 
-          {/* End Panel — Admin Login Form */}
-          <main className="auth-card-pad flex flex-col justify-between">
+          {/* End Panel — Admin Login Form (deeper neutral charcoal smoked glass) */}
+          <main className="auth-split-form auth-card-pad flex flex-col justify-between">
             <div>{children}</div>
             <div className="mt-6 border-t border-white/[0.07] pt-4">{footer}</div>
           </main>
