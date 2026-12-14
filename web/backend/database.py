@@ -159,45 +159,55 @@ def init_databases() -> None:
     # 1. Initialize Auth DB (Database 1)
     with get_auth_conn() as auth:
         if AUTH_USE_POSTGRES:
-            auth.execute(
+            existing = auth.execute(
                 """
-                CREATE TABLE IF NOT EXISTS users (
-                    id TEXT PRIMARY KEY,
-                    username TEXT UNIQUE NOT NULL,
-                    is_banned BOOLEAN NOT NULL DEFAULT FALSE,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-                );
+                SELECT
+                    to_regclass('public.users') AS u,
+                    to_regclass('public.sweetwords') AS s,
+                    to_regclass('public.security_events') AS e
                 """
-            )
-            auth.execute(
-                """
-                CREATE TABLE IF NOT EXISTS sweetwords (
-                    id SERIAL PRIMARY KEY,
-                    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    sweetword_index INTEGER NOT NULL,
-                    password_hash TEXT NOT NULL,
-                    UNIQUE(user_id, sweetword_index)
-                );
-                """
-            )
-            auth.execute(
-                """
-                CREATE TABLE IF NOT EXISTS security_events (
-                    id SERIAL PRIMARY KEY,
-                    user_id TEXT,
-                    username TEXT NOT NULL,
-                    event_type TEXT NOT NULL,
-                    ip_address TEXT NOT NULL,
-                    user_agent TEXT NOT NULL DEFAULT '',
-                    details TEXT NOT NULL,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-                );
-                """
-            )
-            auth.execute("CREATE INDEX IF NOT EXISTS idx_sweetwords_user_id ON sweetwords(user_id);")
-            auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_created_at ON security_events(created_at);")
-            auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_event_type ON security_events(event_type);")
-            auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_user_id ON security_events(user_id);")
+            ).fetchone()
+            if not (existing and existing["u"] and existing["s"] and existing["e"]):
+                auth.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS users (
+                        id TEXT PRIMARY KEY,
+                        username TEXT UNIQUE NOT NULL,
+                        is_banned BOOLEAN NOT NULL DEFAULT FALSE,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                    """
+                )
+                auth.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS sweetwords (
+                        id SERIAL PRIMARY KEY,
+                        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        sweetword_index INTEGER NOT NULL,
+                        password_hash TEXT NOT NULL,
+                        UNIQUE(user_id, sweetword_index)
+                    );
+                    """
+                )
+                auth.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS security_events (
+                        id SERIAL PRIMARY KEY,
+                        user_id TEXT,
+                        username TEXT NOT NULL,
+                        event_type TEXT NOT NULL,
+                        ip_address TEXT NOT NULL,
+                        user_agent TEXT NOT NULL DEFAULT '',
+                        details TEXT NOT NULL,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                    """
+                )
+                auth.execute("CREATE INDEX IF NOT EXISTS idx_sweetwords_user_id ON sweetwords(user_id);")
+                auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_created_at ON security_events(created_at);")
+                auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_event_type ON security_events(event_type);")
+                auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_user_id ON security_events(user_id);")
+                auth.commit()
         else:
             auth._conn.executescript(
                 """
@@ -234,20 +244,36 @@ def init_databases() -> None:
                 CREATE INDEX IF NOT EXISTS idx_security_events_user_id ON security_events(user_id);
                 """
             )
-        auth.commit()
+            auth.commit()
 
     # 2. Initialize Honeychecker DB (Database 2 — strictly isolated)
     with get_honeychecker_conn() as hc:
-        hc.execute(
-            """
-            CREATE TABLE IF NOT EXISTS honeychecker_indices (
-                user_id TEXT PRIMARY KEY,
-                sugarword_index INTEGER NOT NULL,
-                created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-            );
-            """
-        )
-        hc.commit()
+        if HC_USE_POSTGRES:
+            hc_existing = hc.execute(
+                "SELECT to_regclass('public.honeychecker_indices') AS h"
+            ).fetchone()
+            if not (hc_existing and hc_existing["h"]):
+                hc.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS honeychecker_indices (
+                        user_id TEXT PRIMARY KEY,
+                        sugarword_index INTEGER NOT NULL,
+                        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+                    );
+                    """
+                )
+                hc.commit()
+        else:
+            hc.execute(
+                """
+                CREATE TABLE IF NOT EXISTS honeychecker_indices (
+                    user_id TEXT PRIMARY KEY,
+                    sugarword_index INTEGER NOT NULL,
+                    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+                );
+                """
+            )
+            hc.commit()
 
 
 def check_databases_health() -> dict[str, bool]:
