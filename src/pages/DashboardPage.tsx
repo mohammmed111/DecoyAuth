@@ -156,42 +156,47 @@ export function DashboardPage() {
       value: kpis?.total_users ?? 0,
       icon: Users,
       accent: 'text-slate-200',
+      spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
     {
       label: t.kpiRegistrations,
       value: kpis?.total_registrations ?? 0,
       icon: UserPlus,
       accent: 'text-violet-300',
+      spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
     {
       label: t.kpiSuccessfulLogins,
       value: kpis?.successful_logins ?? 0,
       icon: LogIn,
       accent: 'text-emerald-300',
+      spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
     {
       label: t.kpiDetectedBreaches,
       value: kpis?.detected_breaches ?? 0,
       icon: ShieldAlert,
       accent: (kpis?.detected_breaches ?? 0) > 0 ? 'text-red-400' : 'text-slate-200',
+      spanClass: 'col-span-1 md:col-span-3 lg:col-span-1',
     },
     {
       label: t.kpiBannedAccounts,
       value: kpis?.banned_accounts ?? 0,
       icon: Ban,
       accent: (kpis?.banned_accounts ?? 0) > 0 ? 'text-red-400' : 'text-slate-200',
+      spanClass: 'col-span-2 md:col-span-3 lg:col-span-1',
     },
   ];
 
   return (
-    <div className="dashboard-viewport flex w-full flex-col items-center text-[#F8FAFC]">
-      <div className="dashboard-shell mx-auto flex min-h-0 flex-1 flex-col">
-        {/* Top Navigation Bar */}
-        <header className="mb-3.5 flex w-full shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.09] border-t-white/[0.14] bg-[rgba(12,14,22,0.92)] px-4 py-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-[20px]">
-          <DecoyAuthBrand />
+    <div className="dashboard-viewport text-[#F8FAFC]">
+      <div className="dashboard-shell">
+        {/* 1. Top Adaptive Navbar (~7% viewport height on desktop) */}
+        <header className="dashboard-navbar flex w-full shrink-0 items-center justify-between gap-2 rounded-2xl border border-white/[0.09] border-t-white/[0.14] bg-[rgba(12,14,22,0.92)] shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-[20px]">
+          <DecoyAuthBrand className="shrink-0" />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.085] bg-white/[0.035] px-3 py-1 text-xs font-medium text-slate-300">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <span className="fluid-caption hidden items-center gap-2 rounded-full border border-white/[0.085] bg-white/[0.035] px-3 py-1 font-medium whitespace-nowrap text-slate-300 md:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               {t.honeycheckerActive}
             </span>
@@ -203,14 +208,14 @@ export function DashboardPage() {
               onClick={() => void loadAll(true)}
               title={t.refreshTelemetry}
               aria-label={t.refreshTelemetry}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/[0.085] bg-white/[0.03] text-slate-300 transition-colors hover:border-white/18 hover:text-white"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.085] bg-white/[0.03] text-slate-300 transition-colors hover:border-white/18 hover:text-white"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
 
             <Link
               to="/login"
-              className="hidden rounded-lg border border-white/[0.085] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-white/18 hover:text-white sm:inline-flex"
+              className="fluid-caption hidden shrink-0 rounded-lg border border-white/[0.085] bg-white/[0.03] px-2.5 py-1.5 font-medium whitespace-nowrap text-slate-300 transition-colors hover:border-white/18 hover:text-white sm:inline-flex"
             >
               {t.userLogin}
             </Link>
@@ -218,44 +223,40 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.1]"
+              aria-label={t.logout}
+              title={t.logout}
+              className="fluid-caption inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.05] px-2.5 py-1.5 font-medium whitespace-nowrap text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.1]"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>{t.logout}</span>
+              <span className="hidden sm:inline">{t.logout}</span>
             </button>
           </div>
         </header>
 
         {loadError && (
-          <div className="mb-3 flex shrink-0 items-center gap-2 rounded-xl border border-red-400/25 bg-red-500/[0.08] px-4 py-2 text-xs text-slate-100">
+          <div className="fluid-caption flex shrink-0 items-center gap-2 rounded-xl border border-red-400/25 bg-red-500/[0.08] px-4 py-2 text-slate-100">
             <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-            <span>{loadError}</span>
+            <span className="truncate">{loadError}</span>
           </div>
         )}
 
-        {/* 1. Top 5 KPI Cards */}
-        <section
-          aria-label="Key security metrics"
-          className="mb-3.5 grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
-        >
+        {/* 2. Top 5 KPI Cards Row (~14-15% height on desktop; 3+2 on tablet; 2+2+1 on mobile) */}
+        <section aria-label="Key security metrics" className="dashboard-kpi-grid">
           {topKpis.map(item => {
             const Icon = item.icon;
             return (
               <div
                 key={item.label}
-                className="bento-card flex items-center justify-between gap-3 px-4 py-3"
+                className={`bento-card dashboard-kpi-card flex items-center justify-between gap-2.5 ${item.spanClass}`}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-[11.5px] font-medium text-[#94A3B8]">{item.label}</p>
-                  <p
-                    dir="ltr"
-                    className="bento-kpi-compact mt-1 font-semibold text-[#F8FAFC]"
-                  >
+                  <p className="fluid-caption truncate font-medium text-[#94A3B8]">{item.label}</p>
+                  <p dir="ltr" className="fluid-kpi mt-1 font-semibold text-[#F8FAFC]">
                     {item.value.toLocaleString('en-US')}
                   </p>
                 </div>
                 <span
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] ${item.accent}`}
+                  className={`bento-icon-pill ${item.accent}`}
                 >
                   <Icon className="h-[17px] w-[17px]" />
                 </span>
@@ -264,155 +265,148 @@ export function DashboardPage() {
           })}
         </section>
 
-        {/* Main 2-Column Bento Grid filling remaining 100vh viewport cleanly */}
-        <div className="bento-grid min-h-0 flex-1">
-          {/* LEFT COLUMN: Security Activity Chart + Real-Time Breach Alerts */}
-          <div className="bento-col">
-            {/* Security Activity Chart */}
-            <section className="bento-card bento-card-aurora bento-card-pad-compact flex shrink-0 flex-col">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="bento-icon-pill">
-                    <Activity className="h-4 w-4 text-white" />
-                  </span>
-                  <div>
-                    <p className="text-[11.5px] font-medium text-[#94A3B8]">
-                      {t.securityAnalyticsLabel}
-                    </p>
-                    <h2 className="bento-headline-compact font-semibold text-[#F8FAFC]">
-                      {t.activityChartHeading}
-                    </h2>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bento-inner mt-3.5 p-3.5">
-                <GlowLineChart data={overview?.analytics ?? []} />
-              </div>
-            </section>
-
-            {/* Real-Time Breach Alerts Section */}
-            <section className="bento-card bento-card-pad-compact relative flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="bento-icon-pill">
-                    <Radar className="h-4 w-4 text-white" />
-                  </span>
-                  <div>
-                    <p className="text-[11.5px] font-medium text-[#94A3B8]">
-                      {t.breachAlertsLabel}
-                    </p>
-                    <h2 className="bento-headline-compact font-semibold text-[#F8FAFC]">
-                      {t.breachAlertsHeading}
-                    </h2>
-                  </div>
-                </div>
-
-                <span
-                  dir="ltr"
-                  className={`tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${
-                    breachAlerts.length > 0
-                      ? 'border-red-500/25 bg-red-500/12 text-red-300'
-                      : 'border-emerald-500/25 bg-emerald-500/12 text-emerald-300'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      breachAlerts.length > 0 ? 'bg-red-500' : 'bg-emerald-400'
-                    }`}
-                  />
-                  {breachAlerts.length}
-                </span>
-              </div>
-
-              <div className="ops-scroll-host">
-                <div className="ops-scroll-viewport dark-scroll space-y-2 pe-0.5">
-                  {breachAlerts.length === 0 ? (
-                    <div className="bento-inner flex h-full min-h-[120px] flex-col items-center justify-center px-4 py-6 text-center">
-                      <ShieldCheck className="mb-2 h-6 w-6 text-emerald-400" />
-                      <p className="text-xs font-medium text-slate-200">{t.noBreachesTitle}</p>
-                      <p className="mt-1 max-w-[320px] text-[11.5px] text-slate-400">
-                        {t.noBreachesFallback}
-                      </p>
-                    </div>
-                  ) : (
-                    breachAlerts.map(alert => {
-                      const msg =
-                        lang === 'ar'
-                          ? t.breachAlertFormatted(alert.username)
-                          : alert.details;
-                      return (
-                        <div
-                          key={alert.id}
-                          className="rounded-xl border border-red-500/20 bg-[rgba(18,21,32,0.95)] px-3.5 py-2.5 transition-colors hover:border-red-500/35"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
-                              <span dir="ltr" className="font-semibold text-white">
-                                {alert.username}
-                              </span>
-                              <span
-                                dir="ltr"
-                                className="tabular rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10.5px] text-slate-300"
-                              >
-                                {alert.ip_address}
-                              </span>
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                                  alert.account_is_banned
-                                    ? 'border-red-500/25 bg-red-500/12 text-red-300'
-                                    : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
-                                }`}
-                              >
-                                {alert.account_is_banned
-                                  ? t.autoBannedBadge
-                                  : t.accountRestoredBadge}
-                              </span>
-                            </div>
-
-                            <span
-                              dir="ltr"
-                              className="tabular font-mono text-[10.5px] text-slate-400"
-                              title={formatAlertTimestamp(alert.created_at)}
-                            >
-                              {formatAlertTimestamp(alert.created_at)} ·{' '}
-                              {formatRelativeTime(alert.created_at, nowMs, t)}
-                            </span>
-                          </div>
-                          <p className="mt-1.5 text-[11.5px] leading-snug text-slate-300">{msg}</p>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </section>
-          </div>
-
-          {/* RIGHT COLUMN: Organized Administrative Tables (4 Tabs) */}
-          <div className="bento-col">
-            <section className="bento-card bento-card-pad-compact flex min-h-0 flex-1 flex-col">
-              <div className="mb-3 flex shrink-0 items-center gap-2.5">
+        {/* 3. Middle Section: Security Activity Chart (62%) + Real-Time Breach Alerts (38%) */}
+        <div className="dashboard-middle-grid">
+          {/* Security Activity Chart */}
+          <section className="bento-card bento-card-aurora bento-card-pad-compact flex min-h-0 flex-col">
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span className="bento-icon-pill">
-                  <SlidersHorizontal className="h-4 w-4 text-white" />
+                  <Activity className="h-4 w-4 text-white" />
                 </span>
-                <div>
-                  <p className="text-[11.5px] font-medium text-[#94A3B8]">{t.operationsLabel}</p>
-                  <h2 className="bento-headline-compact font-semibold text-[#F8FAFC]">
-                    {t.operationsHeading}
+                <div className="min-w-0">
+                  <p className="fluid-caption truncate font-medium text-[#94A3B8]">
+                    {t.securityAnalyticsLabel}
+                  </p>
+                  <h2 className="fluid-section-title truncate font-semibold text-[#F8FAFC]">
+                    {t.activityChartHeading}
+                  </h2>
+                </div>
+              </div>
+            </div>
+
+            <div className="bento-inner mt-2.5 flex min-h-0 flex-1 flex-col p-[clamp(0.65rem,1vw,1rem)]">
+              <GlowLineChart data={overview?.analytics ?? []} />
+            </div>
+          </section>
+
+          {/* Real-Time Breach Alerts Feed */}
+          <section className="bento-card bento-card-pad-compact relative flex min-h-0 flex-col overflow-hidden">
+            <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="bento-icon-pill">
+                  <Radar className="h-4 w-4 text-white" />
+                </span>
+                <div className="min-w-0">
+                  <p className="fluid-caption truncate font-medium text-[#94A3B8]">
+                    {t.breachAlertsLabel}
+                  </p>
+                  <h2 className="fluid-section-title truncate font-semibold text-[#F8FAFC]">
+                    {t.breachAlertsHeading}
                   </h2>
                 </div>
               </div>
 
-              <SecurityOperationsPanel
-                events={events}
-                users={users}
-                onDataMutated={() => loadAll(false)}
-              />
-            </section>
-          </div>
+              <span
+                dir="ltr"
+                className={`fluid-badge tabular inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono font-medium ${
+                  breachAlerts.length > 0
+                    ? 'border-red-500/25 bg-red-500/12 text-red-300'
+                    : 'border-emerald-500/25 bg-emerald-500/12 text-emerald-300'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    breachAlerts.length > 0 ? 'bg-red-500' : 'bg-emerald-400'
+                  }`}
+                />
+                {breachAlerts.length}
+              </span>
+            </div>
+
+            <div className="dashboard-alerts-scroll dark-scroll space-y-2 pe-0.5">
+              {breachAlerts.length === 0 ? (
+                <div className="bento-inner flex h-full min-h-[120px] flex-col items-center justify-center px-4 py-6 text-center">
+                  <ShieldCheck className="mb-2 h-6 w-6 text-emerald-400" />
+                  <p className="fluid-body font-medium text-slate-200">{t.noBreachesTitle}</p>
+                  <p className="fluid-caption mt-1 max-w-[34ch] text-slate-400">
+                    {t.noBreachesFallback}
+                  </p>
+                </div>
+              ) : (
+                breachAlerts.map(alert => {
+                  const msg =
+                    lang === 'ar' ? t.breachAlertFormatted(alert.username) : alert.details;
+                  return (
+                    <div
+                      key={alert.id}
+                      className="rounded-xl border border-red-500/20 bg-[rgba(18,21,32,0.95)] px-3 py-2 transition-colors hover:border-red-500/35"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+                          <span dir="ltr" className="fluid-caption font-semibold text-white">
+                            {alert.username}
+                          </span>
+                          <span
+                            dir="ltr"
+                            className="fluid-badge tabular rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-slate-300"
+                          >
+                            {alert.ip_address}
+                          </span>
+                          <span
+                            className={`fluid-badge inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${
+                              alert.account_is_banned
+                                ? 'border-red-500/25 bg-red-500/12 text-red-300'
+                                : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                            }`}
+                          >
+                            {alert.account_is_banned
+                              ? t.autoBannedBadge
+                              : t.accountRestoredBadge}
+                          </span>
+                        </div>
+
+                        <span
+                          dir="ltr"
+                          className="fluid-badge tabular font-mono text-slate-400"
+                          title={formatAlertTimestamp(alert.created_at)}
+                        >
+                          {formatAlertTimestamp(alert.created_at)} ·{' '}
+                          {formatRelativeTime(alert.created_at, nowMs, t)}
+                        </span>
+                      </div>
+                      <p className="fluid-caption mt-1 leading-snug text-slate-300">{msg}</p>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
         </div>
+
+        {/* 4. Bottom Section: Full-Width Tabbed Administrative Tables */}
+        <section className="dashboard-bottom-section bento-card bento-card-pad-compact flex min-h-0 flex-col">
+          <div className="mb-2.5 flex shrink-0 items-center gap-2.5">
+            <span className="bento-icon-pill">
+              <SlidersHorizontal className="h-4 w-4 text-white" />
+            </span>
+            <div className="min-w-0">
+              <p className="fluid-caption truncate font-medium text-[#94A3B8]">
+                {t.operationsLabel}
+              </p>
+              <h2 className="fluid-section-title truncate font-semibold text-[#F8FAFC]">
+                {t.operationsHeading}
+              </h2>
+            </div>
+          </div>
+
+          <SecurityOperationsPanel
+            events={events}
+            users={users}
+            onDataMutated={() => loadAll(false)}
+          />
+        </section>
       </div>
     </div>
   );

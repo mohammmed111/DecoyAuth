@@ -136,82 +136,88 @@ export function SecurityOperationsPanel({
   ];
 
   return (
-    <div className="bento-inner flex min-h-0 flex-1 flex-col p-3.5 sm:p-4">
-      {/* 4 Organized Administrative Tabs */}
-      <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-white/[0.07] pb-2.5 sm:flex-nowrap">
-        {tabs.map(tab => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[12px] font-medium whitespace-nowrap transition-colors ${
-                active
-                  ? 'border border-white/[0.14] bg-white/[0.09] text-white'
-                  : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                dir="ltr"
-                className={`tabular rounded-md px-1.5 py-0.5 text-[10.5px] leading-none ${
-                  tab.alert
-                    ? 'bg-red-500/18 text-red-300'
-                    : 'bg-white/[0.06] text-slate-400'
+    <div className="bento-inner flex min-h-0 flex-1 flex-col p-[clamp(0.65rem,1vw,1rem)]">
+      {/* Unified Toolbar: Scrollable 4-Tab Bar + Search & Filter */}
+      <div className="flex shrink-0 flex-col gap-2 border-b border-white/[0.07] pb-2.5 md:flex-row md:items-center md:justify-between">
+        <div
+          role="tablist"
+          className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5 md:pb-0"
+        >
+          {tabs.map(tab => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`fluid-caption inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium whitespace-nowrap transition-colors ${
+                  active
+                    ? 'border border-white/[0.14] bg-white/[0.09] text-white'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                 }`}
               >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Search + Contextual Filter Bar */}
-      <div className="mt-2.5 flex shrink-0 flex-wrap items-center gap-2">
-        <div className="relative min-w-[180px] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-          <input
-            type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t.searchPlaceholder}
-            className="glass-input py-1.5 ps-8.5 pe-3 text-xs"
-          />
+                <span>{tab.label}</span>
+                <span
+                  dir="ltr"
+                  className={`tabular rounded-md px-1.5 py-0.5 text-[0.7rem] leading-none ${
+                    tab.alert
+                      ? 'bg-red-500/18 text-red-300'
+                      : 'bg-white/[0.06] text-slate-400'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {activeTab === 'users' && (
-          <div className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5">
-            <button
-              type="button"
-              onClick={() => setBannedOnly(false)}
-              className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                !bannedOnly
-                  ? 'bg-white/[0.1] text-white'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {t.filterAllUsers}
-            </button>
-            <button
-              type="button"
-              onClick={() => setBannedOnly(true)}
-              className={`cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                bannedOnly
-                  ? 'bg-red-500/20 text-red-200'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {t.filterBannedOnly}
-            </button>
+        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+          <div className="relative min-w-0 flex-1 md:w-[clamp(180px,18vw,280px)] md:flex-none">
+            <Search className="pointer-events-none absolute top-1/2 start-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder={t.searchPlaceholder}
+              className="glass-input fluid-caption py-1.5 ps-8 pe-2.5"
+            />
           </div>
-        )}
+
+          {activeTab === 'users' && (
+            <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5">
+              <button
+                type="button"
+                onClick={() => setBannedOnly(false)}
+                className={`fluid-caption cursor-pointer rounded-md px-2 py-1 font-medium whitespace-nowrap transition-colors ${
+                  !bannedOnly
+                    ? 'bg-white/[0.1] text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {t.filterAllUsers}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBannedOnly(true)}
+                className={`fluid-caption cursor-pointer rounded-md px-2 py-1 font-medium whitespace-nowrap transition-colors ${
+                  bannedOnly
+                    ? 'bg-red-500/20 text-red-200'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {t.filterBannedOnly}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Action Feedback Banner */}
       {feedback && (
-        <div className="mt-2.5 flex shrink-0 items-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs text-slate-200">
+        <div className="fluid-caption mt-2 flex shrink-0 items-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-slate-200">
           <span
             className={`h-1.5 w-1.5 shrink-0 rounded-full ${
               feedback.kind === 'ok' ? 'bg-emerald-400' : 'bg-red-500'
@@ -221,308 +227,292 @@ export function SecurityOperationsPanel({
         </div>
       )}
 
-      {/* TAB 1: BREACHES */}
-      {activeTab === 'breaches' && (
-        <div className="ops-scroll-host mt-2.5">
-          <div className="ops-scroll-viewport dark-scroll rounded-lg border border-white/[0.06] bg-white/[0.014]">
-            <table className="w-full border-collapse text-start text-xs">
-              <thead className="sticky top-0 z-10 bg-[#121520]/95 text-[11px] font-medium text-slate-400 backdrop-blur-md">
-                <tr className="h-8 border-b border-white/[0.06]">
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
-                  <th className="px-3 py-2 text-start font-medium">{t.colDetails}</th>
-                  <th className="px-3 py-2 text-end font-medium whitespace-nowrap">{t.colStatus}</th>
+      {/* Scrollable Table Container (Internal vertical + horizontal scroll) */}
+      <div className="dashboard-table-scroll dark-scroll mt-2.5 rounded-lg border border-white/[0.06] bg-white/[0.014]">
+        {/* TAB 1: BREACHES */}
+        {activeTab === 'breaches' && (
+          <table className="bento-table-text w-full min-w-[600px] border-collapse text-start">
+            <thead className="fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
+              <tr className="border-b border-white/[0.06]">
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
+                <th className="px-3 py-2 text-start font-medium">{t.colDetails}</th>
+                <th className="px-3 py-2 text-end font-medium whitespace-nowrap">{t.colStatus}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.045]">
+              {breachEvents.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                    <div className="flex flex-col items-center gap-1.5">
+                      <ShieldCheck className="h-5 w-5 text-emerald-400/80" />
+                      <span>{t.noBreachLogs}</span>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.045]">
-                {breachEvents.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
-                      <div className="flex flex-col items-center gap-1.5">
-                        <ShieldCheck className="h-5 w-5 text-emerald-400/80" />
-                        <span>{t.noBreachLogs}</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
-                  breachEvents.map(ev => {
-                    const acct = ev.user_id ? userById.get(ev.user_id) : undefined;
-                    const stillBanned = acct ? acct.is_banned : true;
-                    return (
-                      <tr
-                        key={ev.id}
-                        className="snap-start transition-colors hover:bg-white/[0.03]"
-                        title={ev.details}
-                      >
-                        <td className="px-3 py-2 whitespace-nowrap text-slate-400">
-                          <span dir="ltr" className="tabular inline-block font-mono text-[11px]">
-                            {formatShortTime(ev.created_at)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
-                          <span dir="ltr" className="inline-block">
-                            {ev.username}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                          <span dir="ltr" className="tabular inline-block font-mono text-[11px]">
-                            {ev.ip_address}
-                          </span>
-                        </td>
-                        <td className="max-w-[220px] truncate px-3 py-2 text-slate-400">
-                          {ev.details}
-                        </td>
-                        <td className="px-3 py-2 text-end whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${
-                              stillBanned
-                                ? 'border-red-500/25 bg-red-500/12 text-red-300'
-                                : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                stillBanned ? 'bg-red-500' : 'bg-emerald-400'
-                              }`}
-                            />
-                            {stillBanned ? t.autoBannedBadge : t.accountRestoredBadge}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 2: LOGINS */}
-      {activeTab === 'logins' && (
-        <div className="ops-scroll-host mt-2.5">
-          <div className="ops-scroll-viewport dark-scroll rounded-lg border border-white/[0.06] bg-white/[0.014]">
-            <table className="w-full border-collapse text-start text-xs">
-              <thead className="sticky top-0 z-10 bg-[#121520]/95 text-[11px] font-medium text-slate-400 backdrop-blur-md">
-                <tr className="h-8 border-b border-white/[0.06]">
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
-                  <th className="px-3 py-2 text-start font-medium">{t.colDetails}</th>
-                  <th className="px-3 py-2 text-end font-medium whitespace-nowrap">{t.colStatus}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.045]">
-                {loginEvents.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
-                      {t.noLoginLogs}
-                    </td>
-                  </tr>
-                ) : (
-                  loginEvents.map(ev => {
-                    const isSuccess = ev.event_type === 'LOGIN_SUCCESS';
-                    return (
-                      <tr
-                        key={ev.id}
-                        className="snap-start transition-colors hover:bg-white/[0.03]"
-                        title={ev.details}
-                      >
-                        <td className="px-3 py-2 whitespace-nowrap text-slate-400">
-                          <span dir="ltr" className="tabular inline-block font-mono text-[11px]">
-                            {formatShortTime(ev.created_at)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
-                          <span dir="ltr" className="inline-block">
-                            {ev.username}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                          <span dir="ltr" className="tabular inline-block font-mono text-[11px]">
-                            {ev.ip_address}
-                          </span>
-                        </td>
-                        <td className="max-w-[200px] truncate px-3 py-2 text-slate-400">
-                          {ev.details}
-                        </td>
-                        <td className="px-3 py-2 text-end whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 text-slate-200">
-                            <span
-                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                isSuccess ? 'bg-emerald-400' : 'bg-amber-400'
-                              }`}
-                            />
-                            <span className="font-medium">
-                              {isSuccess ? t.statusLoginSuccess : t.statusLoginFailed}
-                            </span>
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: REGISTRATIONS */}
-      {activeTab === 'registrations' && (
-        <div className="ops-scroll-host mt-2.5">
-          <div className="ops-scroll-viewport dark-scroll rounded-lg border border-white/[0.06] bg-white/[0.014]">
-            <table className="w-full border-collapse text-start text-xs">
-              <thead className="sticky top-0 z-10 bg-[#121520]/95 text-[11px] font-medium text-slate-400 backdrop-blur-md">
-                <tr className="h-8 border-b border-white/[0.06]">
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
-                  <th className="px-3 py-2 text-end font-medium whitespace-nowrap">
-                    {t.colProtection}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.045]">
-                {registrationEvents.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
-                      {t.noRegistrationLogs}
-                    </td>
-                  </tr>
-                ) : (
-                  registrationEvents.map(ev => {
-                    const user = ev.user_id ? userById.get(ev.user_id) : undefined;
-                    const initialized = user ? user.protection_initialized : true;
-                    return (
-                      <tr
-                        key={ev.id}
-                        className="snap-start transition-colors hover:bg-white/[0.03]"
-                        title={ev.details}
-                      >
-                        <td className="px-3 py-2 whitespace-nowrap text-slate-400">
-                          <span dir="ltr" className="tabular inline-block font-mono text-[11px]">
-                            {formatShortTime(ev.created_at)}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
-                          <span dir="ltr" className="inline-block">
-                            {ev.username}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                          <span dir="ltr" className="tabular inline-block font-mono text-[11px]">
-                            {ev.ip_address}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-end whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${
-                              initialized
-                                ? 'border-violet-400/25 bg-violet-500/12 text-violet-200'
-                                : 'border-amber-400/25 bg-amber-500/12 text-amber-200'
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                initialized ? 'bg-emerald-400' : 'bg-amber-400'
-                              }`}
-                            />
-                            {initialized ? t.protectionInitialized : t.protectionPending}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: USERS & BANNED */}
-      {activeTab === 'users' && (
-        <div className="ops-scroll-host mt-2.5">
-          <div className="ops-scroll-viewport dark-scroll rounded-lg border border-white/[0.06] bg-white/[0.014]">
-            <table className="w-full border-collapse text-start text-xs">
-              <thead className="sticky top-0 z-10 bg-[#121520]/95 text-[11px] font-medium text-slate-400 backdrop-blur-md">
-                <tr className="h-8 border-b border-white/[0.06]">
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">
-                    {t.colJoined}
-                  </th>
-                  <th className="px-3 py-2 text-start font-medium whitespace-nowrap">
-                    {t.colStatus}
-                  </th>
-                  <th className="px-3 py-2 text-end font-medium whitespace-nowrap">
-                    {t.colAction}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.045]">
-                {filteredUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
-                      {t.noUsersYet}
-                    </td>
-                  </tr>
-                ) : (
-                  filteredUsers.map(user => (
+              ) : (
+                breachEvents.map(ev => {
+                  const acct = ev.user_id ? userById.get(ev.user_id) : undefined;
+                  const stillBanned = acct ? acct.is_banned : true;
+                  return (
                     <tr
-                      key={user.id}
-                      className="snap-start transition-colors hover:bg-white/[0.03]"
+                      key={ev.id}
+                      className="transition-colors hover:bg-white/[0.03]"
+                      title={ev.details}
                     >
-                      <td className="px-3 py-2">
-                        <div dir="ltr" className="inline-block font-medium text-slate-100">
-                          {user.username}
-                        </div>
-                      </td>
                       <td className="px-3 py-2 whitespace-nowrap text-slate-400">
-                        <span dir="ltr" className="tabular inline-block font-mono text-[11px]">
-                          {formatShortTime(user.created_at)}
+                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                          {formatShortTime(ev.created_at)}
                         </span>
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
+                      <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
+                        <span dir="ltr" className="inline-block">
+                          {ev.username}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap text-slate-300">
+                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                          {ev.ip_address}
+                        </span>
+                      </td>
+                      <td className="max-w-[360px] truncate px-3 py-2 text-slate-400">
+                        {ev.details}
+                      </td>
+                      <td className="px-3 py-2 text-end whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${
-                            user.is_banned
+                          className={`fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
+                            stillBanned
                               ? 'border-red-500/25 bg-red-500/12 text-red-300'
                               : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
                           }`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
-                              user.is_banned ? 'bg-red-500' : 'bg-emerald-400'
+                              stillBanned ? 'bg-red-500' : 'bg-emerald-400'
                             }`}
                           />
-                          <span>{user.is_banned ? t.statusBanned : t.statusActive}</span>
+                          {stillBanned ? t.autoBannedBadge : t.accountRestoredBadge}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        )}
+
+        {/* TAB 2: LOGINS */}
+        {activeTab === 'logins' && (
+          <table className="bento-table-text w-full min-w-[600px] border-collapse text-start">
+            <thead className="fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
+              <tr className="border-b border-white/[0.06]">
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
+                <th className="px-3 py-2 text-start font-medium">{t.colDetails}</th>
+                <th className="px-3 py-2 text-end font-medium whitespace-nowrap">{t.colStatus}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.045]">
+              {loginEvents.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                    {t.noLoginLogs}
+                  </td>
+                </tr>
+              ) : (
+                loginEvents.map(ev => {
+                  const isSuccess = ev.event_type === 'LOGIN_SUCCESS';
+                  return (
+                    <tr
+                      key={ev.id}
+                      className="transition-colors hover:bg-white/[0.03]"
+                      title={ev.details}
+                    >
+                      <td className="px-3 py-2 whitespace-nowrap text-slate-400">
+                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                          {formatShortTime(ev.created_at)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
+                        <span dir="ltr" className="inline-block">
+                          {ev.username}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap text-slate-300">
+                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                          {ev.ip_address}
+                        </span>
+                      </td>
+                      <td className="max-w-[340px] truncate px-3 py-2 text-slate-400">
+                        {ev.details}
+                      </td>
+                      <td className="px-3 py-2 text-end whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 text-slate-200">
+                          <span
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                              isSuccess ? 'bg-emerald-400' : 'bg-amber-400'
+                            }`}
+                          />
+                          <span className="font-medium">
+                            {isSuccess ? t.statusLoginSuccess : t.statusLoginFailed}
+                          </span>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        )}
+
+        {/* TAB 3: REGISTRATIONS */}
+        {activeTab === 'registrations' && (
+          <table className="bento-table-text w-full min-w-[540px] border-collapse text-start">
+            <thead className="fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
+              <tr className="border-b border-white/[0.06]">
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
+                <th className="px-3 py-2 text-end font-medium whitespace-nowrap">
+                  {t.colProtection}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.045]">
+              {registrationEvents.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                    {t.noRegistrationLogs}
+                  </td>
+                </tr>
+              ) : (
+                registrationEvents.map(ev => {
+                  const user = ev.user_id ? userById.get(ev.user_id) : undefined;
+                  const initialized = user ? user.protection_initialized : true;
+                  return (
+                    <tr
+                      key={ev.id}
+                      className="transition-colors hover:bg-white/[0.03]"
+                      title={ev.details}
+                    >
+                      <td className="px-3 py-2 whitespace-nowrap text-slate-400">
+                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                          {formatShortTime(ev.created_at)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
+                        <span dir="ltr" className="inline-block">
+                          {ev.username}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap text-slate-300">
+                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                          {ev.ip_address}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-end whitespace-nowrap">
-                        <button
-                          type="button"
-                          disabled={busyId === user.id}
-                          onClick={() => handleToggleUserBan(user)}
-                          className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
-                            user.is_banned
-                              ? 'border-emerald-400/25 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/22'
-                              : 'border-white/[0.11] bg-white/[0.04] text-slate-200 hover:border-white/22 hover:bg-white/[0.09]'
+                        <span
+                          className={`fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
+                            initialized
+                              ? 'border-violet-400/25 bg-violet-500/12 text-violet-200'
+                              : 'border-amber-400/25 bg-amber-500/12 text-amber-200'
                           }`}
                         >
-                          {user.is_banned && <Check className="h-3 w-3" />}
-                          <span>{user.is_banned ? t.actionUnban : t.actionBan}</span>
-                        </button>
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              initialized ? 'bg-emerald-400' : 'bg-amber-400'
+                            }`}
+                          />
+                          {initialized ? t.protectionInitialized : t.protectionPending}
+                        </span>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        )}
+
+        {/* TAB 4: USERS & BANNED */}
+        {activeTab === 'users' && (
+          <table className="bento-table-text w-full min-w-[520px] border-collapse text-start">
+            <thead className="fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
+              <tr className="border-b border-white/[0.06]">
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">
+                  {t.colJoined}
+                </th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">
+                  {t.colStatus}
+                </th>
+                <th className="px-3 py-2 text-end font-medium whitespace-nowrap">
+                  {t.colAction}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.045]">
+              {filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
+                    {t.noUsersYet}
+                  </td>
+                </tr>
+              ) : (
+                filteredUsers.map(user => (
+                  <tr key={user.id} className="transition-colors hover:bg-white/[0.03]">
+                    <td className="px-3 py-2">
+                      <span dir="ltr" className="inline-block font-medium text-slate-100">
+                        {user.username}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap text-slate-400">
+                      <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                        {formatShortTime(user.created_at)}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <span
+                        className={`fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
+                          user.is_banned
+                            ? 'border-red-500/25 bg-red-500/12 text-red-300'
+                            : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            user.is_banned ? 'bg-red-500' : 'bg-emerald-400'
+                          }`}
+                        />
+                        <span>{user.is_banned ? t.statusBanned : t.statusActive}</span>
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-end whitespace-nowrap">
+                      <button
+                        type="button"
+                        disabled={busyId === user.id}
+                        onClick={() => handleToggleUserBan(user)}
+                        className={`fluid-badge inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
+                          user.is_banned
+                            ? 'border-emerald-400/25 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/22'
+                            : 'border-white/[0.11] bg-white/[0.04] text-slate-200 hover:border-white/22 hover:bg-white/[0.09]'
+                        }`}
+                      >
+                        {user.is_banned && <Check className="h-3 w-3" />}
+                        <span>{user.is_banned ? t.actionUnban : t.actionBan}</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }

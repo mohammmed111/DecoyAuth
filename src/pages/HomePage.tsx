@@ -65,58 +65,67 @@ export function HomePage() {
   };
 
   return (
-    <AuthBackdrop>
+    <AuthBackdrop variant="home">
       <div className="auth-card auth-card-pad">
         {loading || !user ? (
           <div className="auth-body py-12 text-center text-slate-400">{t.verifyingSession}</div>
         ) : (
-          <>
-            <div className="mb-6">
-              <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#F8FAFC]">
-                <User className="h-[18px] w-[18px]" />
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#F8FAFC]">
+                  <User className="h-5 w-5" />
+                </div>
+                <div>
+                  <h1 className="auth-heading font-semibold text-[#F8FAFC]">
+                    {t.welcomePrefix}{' '}
+                    <span dir="ltr" className="inline-block">
+                      {user.username}
+                    </span>
+                  </h1>
+                  <p className="auth-body mt-0.5 text-[#94A3B8]">{t.homeSubtitle}</p>
+                </div>
               </div>
-              <h1 className="auth-heading font-semibold text-[#F8FAFC]">
-                {t.welcomePrefix}{' '}
-                <span dir="ltr" className="inline-block">
-                  {user.username}
-                </span>
-              </h1>
-              <p className="auth-body mt-1.5 text-[#94A3B8]">{t.homeSubtitle}</p>
+
+              <span className="fluid-caption inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {t.activeStatus}
+              </span>
             </div>
 
-            <div className="bento-inner space-y-3 p-4 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-400">{t.username}</span>
-                <span dir="ltr" className="font-mono text-slate-200">
+            <div className="bento-inner grid grid-cols-1 gap-4 p-[clamp(1rem,2vw,1.5rem)] sm:grid-cols-3">
+              <div>
+                <span className="fluid-caption block text-slate-400">{t.username}</span>
+                <span dir="ltr" className="fluid-body mt-1 inline-block font-mono font-medium text-slate-100">
                   {user.username}
                 </span>
               </div>
-              <div className="h-px bg-white/[0.06]" />
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-400">{t.memberSince}</span>
-                <span dir="ltr" className="tabular font-mono text-slate-200">
+              <div>
+                <span className="fluid-caption block text-slate-400">{t.memberSince}</span>
+                <span dir="ltr" className="fluid-body tabular mt-1 inline-block font-mono text-slate-100">
                   {formatDate(user.created_at)}
                 </span>
               </div>
-              <div className="h-px bg-white/[0.06]" />
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-400">{t.statusLabel}</span>
-                <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
+              <div>
+                <span className="fluid-caption block text-slate-400">{t.statusLabel}</span>
+                <span className="fluid-body mt-1 inline-flex items-center gap-1.5 font-medium text-slate-100">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   {t.activeStatus}
                 </span>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="auth-primary-btn mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2 px-4"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>{t.signOut}</span>
-            </button>
-          </>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="auth-primary-btn inline-flex w-full cursor-pointer items-center justify-center gap-2 px-6 sm:w-auto"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{t.signOut}</span>
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </AuthBackdrop>

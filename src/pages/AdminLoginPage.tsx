@@ -8,7 +8,7 @@ import { adminLogin, ApiError, tokenStore } from '@/lib/api';
 export function AdminLoginPage() {
   const navigate = useNavigate();
   const { isRtl, t } = useLanguage();
-  const [username, setUsername] = useState('admin');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [touched, setTouched] = useState({ username: false, password: false });
@@ -54,7 +54,7 @@ export function AdminLoginPage() {
   return (
     <AuthSplitLayout
       footer={
-        <div className="flex items-center justify-between gap-3 text-[12.5px]">
+        <div className="fluid-caption flex items-center justify-between gap-3">
           <Link
             to="/login"
             className="inline-flex items-center gap-1.5 font-medium text-[#F8FAFC] transition-colors hover:text-slate-200"
@@ -62,9 +62,6 @@ export function AdminLoginPage() {
             {isRtl ? <ArrowRight className="h-3.5 w-3.5" /> : <ArrowLeft className="h-3.5 w-3.5" />}
             <span>{t.userSignInLink}</span>
           </Link>
-          <span dir="ltr" className="font-mono text-[11.5px] text-[#94A3B8]">
-            admin / admin123
-          </span>
         </div>
       }
     >
@@ -76,7 +73,7 @@ export function AdminLoginPage() {
       {error && (
         <div
           role="alert"
-          className="mb-5 flex items-start gap-2.5 rounded-[10px] border border-red-400/25 bg-red-500/[0.07] px-3.5 py-2.5 text-xs text-slate-100"
+          className="fluid-caption mb-5 flex items-start gap-2.5 rounded-[10px] border border-red-400/25 bg-red-500/[0.07] px-3.5 py-2.5 text-slate-100"
         >
           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
           <span>{error}</span>
@@ -87,7 +84,7 @@ export function AdminLoginPage() {
         <div>
           <label
             htmlFor="admin-user"
-            className="mb-1.5 block text-xs font-medium text-[#94A3B8]"
+            className="fluid-caption mb-1.5 block font-medium text-[#94A3B8]"
           >
             {t.username}
           </label>
@@ -105,21 +102,20 @@ export function AdminLoginPage() {
                 if (error) setError(null);
               }}
               onBlur={() => setTouched(prev => ({ ...prev, username: true }))}
+              placeholder={t.usernamePlaceholder}
               className={`glass-input auth-input py-2.5 ps-10 pe-3.5 text-start ${
                 usernameError ? 'glass-input-error' : ''
               }`}
               required
             />
           </div>
-          {usernameError && (
-            <p className="mt-1.5 text-[11.5px] text-red-400">{usernameError}</p>
-          )}
+          {usernameError && <p className="fluid-caption mt-1.5 text-red-400">{usernameError}</p>}
         </div>
 
         <div>
           <label
             htmlFor="admin-pass"
-            className="mb-1.5 block text-xs font-medium text-[#94A3B8]"
+            className="fluid-caption mb-1.5 block font-medium text-[#94A3B8]"
           >
             {t.password}
           </label>
@@ -151,9 +147,7 @@ export function AdminLoginPage() {
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          {passwordError && (
-            <p className="mt-1.5 text-[11.5px] text-red-400">{passwordError}</p>
-          )}
+          {passwordError && <p className="fluid-caption mt-1.5 text-red-400">{passwordError}</p>}
         </div>
 
         <button

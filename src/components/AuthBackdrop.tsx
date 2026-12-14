@@ -3,15 +3,16 @@ import { LanguageToggle } from '@/i18n';
 
 interface AuthBackdropProps {
   children: ReactNode;
+  variant?: 'auth' | 'home';
 }
 
-export function AuthBackdrop({ children }: AuthBackdropProps) {
+export function AuthBackdrop({ children, variant = 'auth' }: AuthBackdropProps) {
   return (
-    <div className="relative flex min-h-svh w-full items-center justify-center px-4 py-10">
-      <div className="fixed top-5 end-5 z-20">
+    <div className="auth-viewport-center">
+      <div className="lang-toggle-pinned">
         <LanguageToggle />
       </div>
-      <div className="auth-card-shell">{children}</div>
+      <div className={variant === 'home' ? 'home-card-shell' : 'auth-card-shell'}>{children}</div>
     </div>
   );
 }

@@ -11,9 +11,9 @@ export function App() {
   return (
     <LanguageProvider>
       <BrowserRouter>
-        <div className="relative min-h-svh w-full overflow-x-hidden bg-[#0D0F17] text-[#F8FAFC]">
+        <div className="relative min-h-[100dvh] w-full overflow-x-hidden bg-[#0D0F17] text-[#F8FAFC]">
           <GlobalBackground />
-          <div className="relative z-10 min-h-svh w-full">
+          <div className="relative z-10 min-h-[100dvh] w-full">
             <Routes>
               <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/login" element={<LoginPage />} />

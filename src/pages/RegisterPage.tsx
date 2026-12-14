@@ -63,7 +63,7 @@ export function RegisterPage() {
   };
 
   return (
-    <AuthBackdrop>
+    <AuthBackdrop variant="auth">
       <div className="auth-card auth-card-pad">
         <div className="mb-6">
           <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#F8FAFC]">
@@ -76,7 +76,7 @@ export function RegisterPage() {
         {error && (
           <div
             role="alert"
-            className="mb-5 flex items-start gap-2.5 rounded-[10px] border border-red-400/25 bg-red-500/[0.07] px-3.5 py-2.5 text-xs text-slate-100"
+            className="fluid-caption mb-5 flex items-start gap-2.5 rounded-[10px] border border-red-400/25 bg-red-500/[0.07] px-3.5 py-2.5 text-slate-100"
           >
             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
             <span>{error}</span>
@@ -87,7 +87,7 @@ export function RegisterPage() {
           <div>
             <label
               htmlFor="reg-username"
-              className="mb-1.5 block text-xs font-medium text-[#94A3B8]"
+              className="fluid-caption mb-1.5 block font-medium text-[#94A3B8]"
             >
               {t.username}
             </label>
@@ -111,15 +111,13 @@ export function RegisterPage() {
                 required
               />
             </div>
-            {usernameError && (
-              <p className="mt-1.5 text-[11.5px] text-red-400">{usernameError}</p>
-            )}
+            {usernameError && <p className="fluid-caption mt-1.5 text-red-400">{usernameError}</p>}
           </div>
 
           <div>
             <label
               htmlFor="reg-password"
-              className="mb-1.5 block text-xs font-medium text-[#94A3B8]"
+              className="fluid-caption mb-1.5 block font-medium text-[#94A3B8]"
             >
               {t.password}
             </label>
@@ -151,9 +149,7 @@ export function RegisterPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            {passwordError && (
-              <p className="mt-1.5 text-[11.5px] text-red-400">{passwordError}</p>
-            )}
+            {passwordError && <p className="fluid-caption mt-1.5 text-red-400">{passwordError}</p>}
           </div>
 
           <button
@@ -165,7 +161,7 @@ export function RegisterPage() {
           </button>
         </form>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4 text-[12.5px]">
+        <div className="fluid-caption mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
           <span className="text-[#94A3B8]">
             {t.alreadyHaveAccount}{' '}
             <Link

@@ -9,7 +9,7 @@ interface GlowLineChartProps {
 export function GlowLineChart({ data }: GlowLineChartProps) {
   const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 560, height: 175 });
+  const [size, setSize] = useState({ width: 560, height: 150 });
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -18,8 +18,8 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
 
     const update = () => {
       const rect = el.getBoundingClientRect();
-      const w = Math.max(260, Math.round(rect.width));
-      const h = Math.max(140, Math.round(rect.height));
+      const w = Math.max(220, Math.round(rect.width));
+      const h = Math.max(96, Math.round(rect.height));
       setSize(prev => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
     };
 
@@ -31,12 +31,12 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
 
   const chart = useMemo(() => {
     const { width, height } = size;
-    const padLeft = 32;
-    const padRight = 16;
-    const padTop = 14;
-    const padBottom = 24;
-    const plotW = Math.max(100, width - padLeft - padRight);
-    const plotH = Math.max(76, height - padTop - padBottom);
+    const padLeft = 30;
+    const padRight = 14;
+    const padTop = 10;
+    const padBottom = 22;
+    const plotW = Math.max(80, width - padLeft - padRight);
+    const plotH = Math.max(52, height - padTop - padBottom);
 
     const safeData =
       data.length > 0
@@ -65,13 +65,9 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
         .map((v, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(v).toFixed(1)}`)
         .join(' ');
 
-    const loginValues = safeData.map(d => d.logins);
-    const regValues = safeData.map(d => d.registrations);
-    const breachValues = safeData.map(d => d.breaches);
-
-    const loginLine = toPath(loginValues);
-    const regLine = toPath(regValues);
-    const breachLine = toPath(breachValues);
+    const loginLine = toPath(safeData.map(d => d.logins));
+    const regLine = toPath(safeData.map(d => d.registrations));
+    const breachLine = toPath(safeData.map(d => d.breaches));
 
     const loginArea = `${loginLine} L ${xAt(safeData.length - 1).toFixed(1)} ${(
       padTop + plotH
@@ -121,12 +117,12 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col select-none">
-      <div ref={containerRef} dir="ltr" className="bento-chart-height w-full">
+      <div ref={containerRef} dir="ltr" className="dashboard-chart-box">
         <svg
           width={chart.width}
           height={chart.height}
           viewBox={`0 0 ${chart.width} ${chart.height}`}
-          className="h-full w-full overflow-visible"
+          className="block h-full w-full overflow-visible"
           role="img"
           aria-label="Registrations, logins, and detected breaches over time"
           onMouseLeave={() => setHoveredIndex(null)}
@@ -188,7 +184,6 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             );
           })}
 
-          {/* Logins area + glowing line */}
           <path d={chart.loginArea} fill="url(#loginFill)" />
           <path
             d={chart.loginLine}
@@ -209,7 +204,6 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             strokeLinecap="round"
           />
 
-          {/* Registrations line */}
           <path
             d={chart.regLine}
             fill="none"
@@ -220,7 +214,6 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             strokeLinecap="round"
           />
 
-          {/* Breaches glowing line */}
           <path
             d={chart.breachLine}
             fill="none"
@@ -240,7 +233,6 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             strokeLinecap="round"
           />
 
-          {/* Highlight points where breaches occurred */}
           {chart.pts.map(
             (p, i) =>
               p.datum.breaches > 0 && (
@@ -277,7 +269,7 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             <text
               key={`x-${i}`}
               x={p.x}
-              y={chart.height - 5}
+              y={chart.height - 4}
               textAnchor="middle"
               fill={i === activeIndex ? '#E2E8F0' : '#64748B'}
               fontSize="10.5"
@@ -295,7 +287,7 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
                 x={p.x - sliceW / 2}
                 y={chart.padTop - 4}
                 width={sliceW}
-                height={chart.plotH + 12}
+                height={chart.plotH + 10}
                 fill="transparent"
                 className="cursor-pointer"
                 onMouseEnter={() => setHoveredIndex(i)}
@@ -306,8 +298,8 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
       </div>
 
       {activePt && (
-        <div className="tabular mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-[11.5px] text-slate-400">
-          <div className="flex flex-wrap items-center gap-3.5">
+        <div className="fluid-caption tabular mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
               <span>
@@ -345,7 +337,7 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
               </span>
             </span>
           </div>
-          <span className="text-[11px] text-slate-400">{displayLabel(activePt.datum.label)}</span>
+          <span className="text-slate-400">{displayLabel(activePt.datum.label)}</span>
         </div>
       )}
     </div>
