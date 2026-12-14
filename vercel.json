@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/index.py": {
-      "includeFiles": "{ml/*.onnx,ml/*.json,ml/generate_honeywords.py,web/backend/*.py}",
+      "includeFiles": "{ml/lstm_model.onnx,ml/vocab.json,ml/generate_honeywords.py,web/backend/*.py}",
       "maxDuration": 60
     }
   },

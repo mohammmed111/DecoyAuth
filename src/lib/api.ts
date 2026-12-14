@@ -8,112 +8,71 @@ const USER_TOKEN_KEY = 'decoyauth_user_token';
 const ADMIN_TOKEN_KEY = 'decoyauth_admin_token';
 
 export interface AuthUser {
-  id: number;
+  id: string;
   username: string;
-  email: string;
-  model_type: 'LSTM' | 'RNN';
   created_at: string;
-  sweetword_count?: number;
 }
 
 export interface SecurityEvent {
   id: number;
-  timestamp: string;
+  user_id: string | null;
   username: string;
-  ip_address: string;
   event_type:
+    | 'REGISTER'
     | 'LOGIN_SUCCESS'
-    | 'FAILED_LOGIN'
-    | 'HONEYWORD_BREACH'
-    | 'BLOCKED_ACCESS'
-    | 'USER_REGISTERED'
-    | 'USER_BANNED'
-    | 'USER_UNBANNED'
+    | 'LOGIN_FAILED'
+    | 'BREACH_DETECTED'
+    | 'ACCOUNT_BANNED'
+    | 'ACCOUNT_UNBANNED'
     | string;
-  severity: 'INFO' | 'WARNING' | 'CRITICAL' | string;
+  ip_address: string;
+  user_agent: string;
   details: string;
+  created_at: string;
+}
+
+export interface BreachAlert extends SecurityEvent {
+  auto_banned: boolean;
+  account_is_banned: boolean;
 }
 
 export interface AnalyticsPoint {
   date: string;
   label: string;
-  attempts: number;
-  breaches: number;
+  registrations: number;
   logins: number;
   failed: number;
-}
-
-export interface ModelEvaluationMetrics {
-  test_acc: number;
-  test_loss: number;
-  perplexity: number;
-  best_epoch: number;
+  breaches: number;
+  total: number;
 }
 
 export interface AdminOverviewResponse {
   kpis: {
-    total_attempts: number;
-    attempts_change_pct: number;
-    registered_users: number;
-    breach_attempts: number;
+    total_users: number;
+    total_registrations: number;
+    successful_logins: number;
+    failed_logins: number;
+    detected_breaches: number;
     banned_accounts: number;
-    active_bans: number;
-    lstm_test_accuracy: number;
-    ml_mode: string;
-    device?: string;
   };
-  model_metrics?: {
-    lstm: ModelEvaluationMetrics;
-    rnn: ModelEvaluationMetrics;
-    device: string;
+  system: {
+    auth_db: string;
+    honeychecker_db: string;
+    model: string;
+    mode: string;
   };
   analytics: AnalyticsPoint[];
-  latest_alert: SecurityEvent | null;
-  recent_alerts: SecurityEvent[];
+  breach_alerts: BreachAlert[];
 }
 
 export interface ManagedUser {
-  id: number;
+  id: string;
   username: string;
-  email: string;
-  model_type: 'LSTM' | 'RNN';
-  created_at: string;
   is_banned: boolean;
+  created_at: string;
   sweetword_count: number;
-}
-
-export interface BanRecord {
-  id: number;
-  username: string | null;
-  ip_address: string | null;
-  reason: string;
-  banned_at: string;
-  active: boolean;
-}
-
-export interface SimulatedSweetword {
-  index: number;
-  value: string;
-  is_sugarword: boolean;
-}
-
-export interface SimulateGenerateResponse {
-  model_type: 'LSTM' | 'RNN';
-  engine_mode: string;
-  latency_ms: number;
-  sugarword_index: number;
-  sweetwords: SimulatedSweetword[];
-}
-
-export interface SimulateBreachResponse {
-  status: string;
-  username: string;
-  ip_address: string;
-  matched_index: number;
-  sugarword_index: number;
-  attacker_response: string;
-  auto_banned: boolean;
-  message: string;
+  protection_initialized: boolean;
+  breach_count: number;
 }
 
 export class ApiError extends Error {
@@ -156,7 +115,7 @@ async function request<T>(
       headers,
     });
   } catch {
-    throw new ApiError('Unable to reach DecoyAuth backend API (port 8000).', 0);
+    throw new ApiError('Unable to reach authentication server. Please try again.', 0);
   }
 
   const data = await response.json().catch(() => ({}));
@@ -173,13 +132,8 @@ async function request<T>(
   return data as T;
 }
 
-// Public / User Auth APIs
-export function registerUser(payload: {
-  username: string;
-  email: string;
-  password: string;
-  model_type: 'LSTM' | 'RNN';
-}) {
+// Public / User Auth APIs (Stealth payloads only)
+export function registerUser(payload: { username: string; password: string }) {
   return request<{ message: string; user: AuthUser }>('/api/register', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -234,9 +188,9 @@ export function fetchAdminUsers() {
   );
 }
 
-export function banUser(userId: number, reason?: string) {
+export function banUser(userId: string, reason?: string) {
   return request<{ message: string }>(
-    `/api/admin/users/${userId}/ban`,
+    `/api/admin/users/${encodeURIComponent(userId)}/ban`,
     {
       method: 'POST',
       body: JSON.stringify({
@@ -247,48 +201,10 @@ export function banUser(userId: number, reason?: string) {
   );
 }
 
-export function unbanUser(userId: number) {
+export function unbanUser(userId: string) {
   return request<{ message: string }>(
-    `/api/admin/users/${userId}/unban`,
+    `/api/admin/users/${encodeURIComponent(userId)}/unban`,
     { method: 'POST' },
-    tokenStore.getAdminToken()
-  );
-}
-
-export function fetchAdminBans() {
-  return request<{ bans: BanRecord[] }>(
-    '/api/admin/bans',
-    { method: 'GET' },
-    tokenStore.getAdminToken()
-  );
-}
-
-export function unbanRecord(banId: number) {
-  return request<{ message: string }>(
-    `/api/admin/bans/${banId}/unban`,
-    { method: 'POST' },
-    tokenStore.getAdminToken()
-  );
-}
-
-export function simulateGenerate(payload: { password: string; model_type: 'LSTM' | 'RNN' }) {
-  return request<SimulateGenerateResponse>(
-    '/api/admin/simulate/generate',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-    tokenStore.getAdminToken()
-  );
-}
-
-export function simulateBreach(payload: { username: string; ip_address: string }) {
-  return request<SimulateBreachResponse>(
-    '/api/admin/simulate/breach',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
     tokenStore.getAdminToken()
   );
 }

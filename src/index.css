@@ -37,7 +37,9 @@
 /* Preserve crisp Arabic ligatures by disabling negative English tracking in Arabic */
 html[lang="ar"] .auth-heading,
 html[lang="ar"] .bento-headline,
-html[lang="ar"] .bento-kpi-value {
+html[lang="ar"] .bento-headline-compact,
+html[lang="ar"] .bento-kpi-value,
+html[lang="ar"] .bento-kpi-compact {
   letter-spacing: 0;
 }
 
@@ -45,29 +47,34 @@ html[lang="ar"] .bento-kpi-value {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fluid Dashboard Shell & Responsive Bento Grid */
+/* Fluid 100vh Laptop Dashboard Shell & Responsive Bento Grid */
+.dashboard-viewport {
+  height: 100svh;
+  overflow: hidden;
+}
+
 .dashboard-shell {
-  width: min(92vw, 96%);
+  width: min(94vw, 96%);
   max-width: 1520px;
   margin-left: auto;
   margin-right: auto;
-  padding-top: clamp(18px, 1.8vw, 30px);
-  padding-bottom: clamp(32px, 3vw, 56px);
+  padding-top: clamp(12px, 1.2vh, 20px);
+  padding-bottom: clamp(12px, 1.4vh, 22px);
   box-sizing: border-box;
 }
 
 .bento-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
-  gap: clamp(16px, 1.4vw, 24px);
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: clamp(12px, 1.1vw, 18px);
   align-items: stretch;
 }
 
 .bento-col {
   display: flex;
   flex-direction: column;
-  gap: clamp(16px, 1.4vw, 24px);
+  gap: clamp(12px, 1.1vw, 18px);
   min-width: 0;
   min-height: 0;
 }
@@ -84,12 +91,19 @@ html[lang="ar"] .bento-kpi-value {
   overflow-y: auto;
   overflow-x: auto;
   scroll-snap-type: y proximity;
-  scroll-padding-top: 36px;
+  scroll-padding-top: 32px;
 }
 
 @media (max-width: 1024px) {
+  .dashboard-viewport {
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+
   .dashboard-shell {
     width: 96vw;
+    padding-bottom: 32px;
   }
 
   .bento-grid {
@@ -103,7 +117,7 @@ html[lang="ar"] .bento-kpi-value {
 
   .ops-scroll-viewport {
     position: static;
-    max-height: 294px;
+    max-height: 320px;
   }
 }
 
@@ -194,10 +208,20 @@ html[lang="ar"] .bento-kpi-value {
   padding: clamp(22px, 2vw, 32px);
 }
 
+.bento-card-pad-compact {
+  padding: clamp(14px, 1.25vw, 20px);
+}
+
 .bento-headline {
   font-size: clamp(1.2rem, 1.4vw, 1.65rem);
   line-height: 1.28;
   letter-spacing: -0.025em;
+}
+
+.bento-headline-compact {
+  font-size: clamp(1rem, 1.1vw, 1.22rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 .bento-kpi-value {
@@ -207,12 +231,19 @@ html[lang="ar"] .bento-kpi-value {
   font-variant-numeric: tabular-nums;
 }
 
+.bento-kpi-compact {
+  font-size: clamp(1.35rem, 1.65vw, 1.85rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
 .bento-table-text {
   font-size: clamp(0.84rem, 0.9vw, 0.95rem);
 }
 
 .bento-chart-height {
-  height: clamp(210px, 23vh, 320px);
+  height: clamp(145px, 19vh, 215px);
 }
 
 /* Bento Obsidian Cards — rich, nearly opaque surfaces with crisp contrast over GradientASCII */

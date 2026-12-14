@@ -19,3 +19,6 @@ venv/
 # Large Raw Datasets (trained weights in ml/ remain tracked)
 rockyou.txt
 processed_data.npz
+
+.vercel
+.env*

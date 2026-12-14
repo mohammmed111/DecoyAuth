@@ -1,13 +1,16 @@
 """
-Dual-store persistence layer for DecoyAuth.
+Physically separated dual-database persistence layer for DecoyAuth.
 
-Supports two backends seamlessly:
-  1. Supabase PostgreSQL (when `DATABASE_URL` is set — permanent cloud persistence):
-     - `auth_store` schema: `users`, `sweetwords`, `events`, `bans`
-     - `honeychecker_store` schema: isolated `sugarwords` (ONLY `user_id`, `sugarword_index`)
-  2. Local SQLite (when `DATABASE_URL` is unset — offline local development):
-     - `auth.db`: `users`, `sweetwords`, `security_logs`, `bans`
-     - `honeychecker.db`: isolated `sugarwords` (ONLY `user_id`, `sugarword_index`)
+Operates two completely isolated database connections linked solely by `user_id`
+inside FastAPI:
+  1. Auth DB (`DATABASE_URL`, falling back locally to `auth_store.db`):
+     - `users`: id (UUID TEXT PK), username (UNIQUE), is_banned, created_at
+     - `sweetwords`: 20 salted hashes per user (1 real + 19 LSTM honeywords, shuffled)
+     - `security_events`: REGISTER, LOGIN_SUCCESS, LOGIN_FAILED, BREACH_DETECTED,
+       ACCOUNT_BANNED, ACCOUNT_UNBANNED
+  2. Honeychecker DB (`HONEYCHECKER_DATABASE_URL`, falling back locally to `honeychecker_store.db`):
+     - `honeychecker_indices`: ONLY (user_id, sugarword_index, created_at)
+       Strictly zero usernames, zero passwords, and zero hashes.
 """
 
 from __future__ import annotations
@@ -15,43 +18,51 @@ from __future__ import annotations
 import os
 import secrets
 import sqlite3
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from security import hash_password
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-USE_POSTGRES = bool(DATABASE_URL)
-DB_BACKEND = "postgres" if USE_POSTGRES else "sqlite"
+AUTH_DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+HONEYCHECKER_DATABASE_URL = os.environ.get("HONEYCHECKER_DATABASE_URL", "").strip()
 
-if USE_POSTGRES:
+AUTH_USE_POSTGRES = bool(AUTH_DATABASE_URL)
+HC_USE_POSTGRES = bool(HONEYCHECKER_DATABASE_URL)
+
+AUTH_DB_BACKEND = "postgres" if AUTH_USE_POSTGRES else "sqlite"
+HC_DB_BACKEND = "postgres" if HC_USE_POSTGRES else "sqlite"
+
+if AUTH_USE_POSTGRES or HC_USE_POSTGRES:
     import psycopg2
     import psycopg2.extras
 
-# Table names & SQL dialect tokens
-T_USERS = "auth_store.users" if USE_POSTGRES else "users"
-T_SWEETWORDS = "auth_store.sweetwords" if USE_POSTGRES else "sweetwords"
-T_EVENTS = "auth_store.events" if USE_POSTGRES else "security_logs"
-T_BANS = "auth_store.bans" if USE_POSTGRES else "bans"
-T_SUGARWORDS = "honeychecker_store.sugarwords" if USE_POSTGRES else "sugarwords"
+# SQL dialect helpers for Auth DB
+AUTH_BOOL_TRUE = "TRUE" if AUTH_USE_POSTGRES else "1"
+AUTH_BOOL_FALSE = "FALSE" if AUTH_USE_POSTGRES else "0"
+AUTH_LIKE_OP = "ILIKE" if AUTH_USE_POSTGRES else "LIKE"
 
-BOOL_TRUE = "TRUE" if USE_POSTGRES else "1"
-BOOL_FALSE = "FALSE" if USE_POSTGRES else "0"
-LIKE_OP = "ILIKE" if USE_POSTGRES else "LIKE"
-
-# Local SQLite paths (fallback when DATABASE_URL is not configured)
+# Local SQLite paths (two completely separate database files when env vars are unset)
 DATA_DIR = (
     Path("/tmp/decoyauth_data")
     if os.environ.get("VERCEL")
     else Path(__file__).resolve().parent / "data"
 )
-AUTH_DB_PATH = DATA_DIR / "auth.db"
-HONEYCHECKER_DB_PATH = DATA_DIR / "honeychecker.db"
+AUTH_DB_PATH = DATA_DIR / "auth_store.db"
+HONEYCHECKER_DB_PATH = DATA_DIR / "honeychecker_store.db"
 
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def format_timestamp(value: Any) -> str:
+    """Normalize datetime or string timestamps to UTC ISO-8601 strings."""
+    if isinstance(value, datetime):
+        dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return str(value) if value is not None else utc_now_iso()
 
 
 def _normalize_pg_url(url: str) -> str:
@@ -111,17 +122,18 @@ class DBConnection:
             self._conn.close()
 
 
-def _connect_postgres() -> DBConnection:
+def _connect_postgres(url: str) -> DBConnection:
     conn = psycopg2.connect(
-        _normalize_pg_url(DATABASE_URL),
+        _normalize_pg_url(url),
         connect_timeout=10,
     )
     return DBConnection(conn, is_postgres=True)
 
 
 def get_auth_conn() -> DBConnection:
-    if USE_POSTGRES:
-        return _connect_postgres()
+    """Connect to Database 1 — Auth DB (`DATABASE_URL` or local `auth_store.db`)."""
+    if AUTH_USE_POSTGRES:
+        return _connect_postgres(AUTH_DATABASE_URL)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(AUTH_DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -130,9 +142,9 @@ def get_auth_conn() -> DBConnection:
 
 
 def get_honeychecker_conn() -> DBConnection:
-    """Separate connection to the isolated Honeychecker store."""
-    if USE_POSTGRES:
-        return _connect_postgres()
+    """Connect to Database 2 — Honeychecker DB (`HONEYCHECKER_DATABASE_URL` or local `honeychecker_store.db`)."""
+    if HC_USE_POSTGRES:
+        return _connect_postgres(HONEYCHECKER_DATABASE_URL)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(HONEYCHECKER_DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -140,226 +152,290 @@ def get_honeychecker_conn() -> DBConnection:
 
 
 def init_databases() -> None:
-    if USE_POSTGRES:
-        # Supabase schemas (`auth_store` and `honeychecker_store`) are managed via migrations;
-        # verify connectivity on startup.
-        with get_auth_conn() as auth:
-            auth.execute("SELECT 1").fetchone()
-        return
+    """Initialize required schemas on both physically separated databases."""
+    if not AUTH_USE_POSTGRES or not HC_USE_POSTGRES:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-
+    # 1. Initialize Auth DB (Database 1)
     with get_auth_conn() as auth:
-        auth._conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                email TEXT NOT NULL,
-                model_type TEXT NOT NULL DEFAULT 'LSTM',
-                created_at TEXT NOT NULL,
-                is_banned INTEGER NOT NULL DEFAULT 0
-            );
+        if AUTH_USE_POSTGRES:
+            auth.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id TEXT PRIMARY KEY,
+                    username TEXT UNIQUE NOT NULL,
+                    is_banned BOOLEAN NOT NULL DEFAULT FALSE,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                """
+            )
+            auth.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sweetwords (
+                    id SERIAL PRIMARY KEY,
+                    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    sweetword_index INTEGER NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    UNIQUE(user_id, sweetword_index)
+                );
+                """
+            )
+            auth.execute(
+                """
+                CREATE TABLE IF NOT EXISTS security_events (
+                    id SERIAL PRIMARY KEY,
+                    user_id TEXT,
+                    username TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    ip_address TEXT NOT NULL,
+                    user_agent TEXT NOT NULL DEFAULT '',
+                    details TEXT NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                """
+            )
+            auth.execute("CREATE INDEX IF NOT EXISTS idx_sweetwords_user_id ON sweetwords(user_id);")
+            auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_created_at ON security_events(created_at);")
+            auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_event_type ON security_events(event_type);")
+            auth.execute("CREATE INDEX IF NOT EXISTS idx_security_events_user_id ON security_events(user_id);")
+        else:
+            auth._conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id TEXT PRIMARY KEY,
+                    username TEXT UNIQUE NOT NULL,
+                    is_banned BOOLEAN NOT NULL DEFAULT 0,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
 
-            CREATE TABLE IF NOT EXISTS sweetwords (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                sweetword_index INTEGER NOT NULL,
-                password_hash TEXT NOT NULL,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-                UNIQUE(user_id, sweetword_index)
-            );
+                CREATE TABLE IF NOT EXISTS sweetwords (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    sweetword_index INTEGER NOT NULL,
+                    password_hash TEXT NOT NULL,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                    UNIQUE(user_id, sweetword_index)
+                );
 
-            CREATE TABLE IF NOT EXISTS security_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                timestamp TEXT NOT NULL,
-                username TEXT NOT NULL,
-                ip_address TEXT NOT NULL,
-                event_type TEXT NOT NULL,
-                severity TEXT NOT NULL,
-                details TEXT NOT NULL
-            );
+                CREATE TABLE IF NOT EXISTS security_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT,
+                    username TEXT NOT NULL,
+                    event_type TEXT NOT NULL,
+                    ip_address TEXT NOT NULL,
+                    user_agent TEXT NOT NULL DEFAULT '',
+                    details TEXT NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
 
-            CREATE TABLE IF NOT EXISTS bans (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT,
-                ip_address TEXT,
-                reason TEXT NOT NULL,
-                banned_at TEXT NOT NULL,
-                active INTEGER NOT NULL DEFAULT 1
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_sweetwords_user ON sweetwords(user_id);
-            CREATE INDEX IF NOT EXISTS idx_logs_timestamp ON security_logs(timestamp);
-            CREATE INDEX IF NOT EXISTS idx_logs_event_type ON security_logs(event_type);
-            CREATE INDEX IF NOT EXISTS idx_bans_active ON bans(active);
-            """
-        )
+                CREATE INDEX IF NOT EXISTS idx_sweetwords_user_id ON sweetwords(user_id);
+                CREATE INDEX IF NOT EXISTS idx_security_events_created_at ON security_events(created_at);
+                CREATE INDEX IF NOT EXISTS idx_security_events_event_type ON security_events(event_type);
+                CREATE INDEX IF NOT EXISTS idx_security_events_user_id ON security_events(user_id);
+                """
+            )
         auth.commit()
 
+    # 2. Initialize Honeychecker DB (Database 2 — strictly isolated)
     with get_honeychecker_conn() as hc:
-        hc._conn.executescript(
+        hc.execute(
             """
-            CREATE TABLE IF NOT EXISTS sugarwords (
-                user_id INTEGER PRIMARY KEY,
-                sugarword_index INTEGER NOT NULL
+            CREATE TABLE IF NOT EXISTS honeychecker_indices (
+                user_id TEXT PRIMARY KEY,
+                sugarword_index INTEGER NOT NULL,
+                created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
             );
             """
         )
         hc.commit()
+
+
+def check_databases_health() -> dict[str, bool]:
+    """Probe live connectivity on both Auth DB and Honeychecker DB."""
+    auth_ok = False
+    hc_ok = False
+    try:
+        with get_auth_conn() as auth:
+            auth.execute("SELECT 1").fetchone()
+            auth_ok = True
+    except Exception:
+        auth_ok = False
+
+    try:
+        with get_honeychecker_conn() as hc:
+            hc.execute("SELECT 1").fetchone()
+            hc_ok = True
+    except Exception:
+        hc_ok = False
+
+    return {
+        "auth_db_connected": auth_ok,
+        "honeychecker_db_connected": hc_ok,
+    }
 
 
 def log_security_event(
     auth: DBConnection,
+    event_type: str,
     username: str,
     ip_address: str,
-    event_type: str,
-    severity: str,
     details: str,
-    timestamp: str | None = None,
+    user_id: str | None = None,
+    user_agent: str = "",
+    created_at: str | None = None,
 ) -> None:
     auth.execute(
-        f"""
-        INSERT INTO {T_EVENTS} (timestamp, username, ip_address, event_type, severity, details)
-        VALUES (?, ?, ?, ?, ?, ?)
+        """
+        INSERT INTO security_events (user_id, username, event_type, ip_address, user_agent, details, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         """,
-        (timestamp or utc_now_iso(), username, ip_address, event_type, severity, details),
+        (
+            user_id,
+            username,
+            event_type,
+            ip_address,
+            user_agent or "",
+            details,
+            created_at or utc_now_iso(),
+        ),
     )
 
 
-def store_user_with_sweetwords(
-    username: str,
-    email: str,
-    real_password: str,
-    model_type: str,
-    generate_fn: Callable[[str, int, str], list[str]],
-    ip_address: str = "127.0.0.1",
+def save_sugarword_index(
+    user_id: str,
+    sugarword_index: int,
     created_at: str | None = None,
-    log_event: bool = True,
-) -> dict[str, Any]:
-    """Generate 19 honeywords, shuffle with real password into 20 sweetwords, persist across dual stores."""
-    normalized_model = "RNN" if (model_type or "").upper() == "RNN" else "LSTM"
-    honeywords = generate_fn(real_password, 19, normalized_model.lower())
-    sweetwords = [real_password, *honeywords[:19]]
-
-    rng = secrets.SystemRandom()
-    rng.shuffle(sweetwords)
-    sugarword_index = sweetwords.index(real_password)
-    hashed_sweetwords = [(idx, hash_password(sw)) for idx, sw in enumerate(sweetwords)]
-
+) -> None:
+    """Persist ONLY (user_id, sugarword_index, created_at) in Database 2 (Honeychecker DB)."""
     ts = created_at or utc_now_iso()
-
-    with get_auth_conn() as auth:
-        if USE_POSTGRES:
-            cur = auth.execute(
-                f"""
-                INSERT INTO {T_USERS} (username, email, model_type, created_at, is_banned)
-                VALUES (?, ?, ?, ?, FALSE)
-                RETURNING id
-                """,
-                (username, email, normalized_model, ts),
-            )
-            user_id = int(cur.fetchone()["id"])
-        else:
-            cur = auth.execute(
-                f"""
-                INSERT INTO {T_USERS} (username, email, model_type, created_at, is_banned)
-                VALUES (?, ?, ?, ?, 0)
-                """,
-                (username, email, normalized_model, ts),
-            )
-            user_id = int(cur.lastrowid)
-
-        auth.executemany(
-            f"""
-            INSERT INTO {T_SWEETWORDS} (user_id, sweetword_index, password_hash)
-            VALUES (?, ?, ?)
-            """,
-            [(user_id, idx, h) for idx, h in hashed_sweetwords],
-        )
-
-        if log_event:
-            log_security_event(
-                auth,
-                username=username,
-                ip_address=ip_address,
-                event_type="USER_REGISTERED",
-                severity="INFO",
-                details=f"Account created with 20 shuffled sweetwords ({normalized_model} model)",
-                timestamp=ts,
-            )
-        auth.commit()
-
     with get_honeychecker_conn() as hc:
-        if USE_POSTGRES:
+        if HC_USE_POSTGRES:
             hc.execute(
-                f"""
-                INSERT INTO {T_SUGARWORDS} (user_id, sugarword_index)
-                VALUES (?, ?)
+                """
+                INSERT INTO honeychecker_indices (user_id, sugarword_index, created_at)
+                VALUES (?, ?, ?)
                 ON CONFLICT (user_id)
                 DO UPDATE SET sugarword_index = EXCLUDED.sugarword_index
                 """,
-                (user_id, sugarword_index),
+                (user_id, sugarword_index, ts),
             )
         else:
             hc.execute(
-                f"""
-                INSERT OR REPLACE INTO {T_SUGARWORDS} (user_id, sugarword_index)
-                VALUES (?, ?)
+                """
+                INSERT OR REPLACE INTO honeychecker_indices (user_id, sugarword_index, created_at)
+                VALUES (?, ?, ?)
                 """,
-                (user_id, sugarword_index),
+                (user_id, sugarword_index, ts),
             )
         hc.commit()
 
-    return {
-        "id": user_id,
-        "username": username,
-        "email": email,
-        "model_type": normalized_model,
-        "created_at": ts,
-        "is_banned": False,
-        "sweetword_count": len(hashed_sweetwords),
-    }
+
+def delete_sugarword_index(user_id: str) -> None:
+    """Compensating cleanup for Database 2 if Auth DB commit fails."""
+    try:
+        with get_honeychecker_conn() as hc:
+            hc.execute("DELETE FROM honeychecker_indices WHERE user_id = ?", (user_id,))
+            hc.commit()
+    except Exception:
+        pass
 
 
-def is_banned_user_or_ip(auth: DBConnection, username: str, ip_address: str) -> Any | None:
-    row = auth.execute(
-        f"""
-        SELECT id, username, ip_address, reason, banned_at
-        FROM {T_BANS}
-        WHERE active = {BOOL_TRUE}
-          AND (
-            (username IS NOT NULL AND LOWER(username) = LOWER(?))
-            OR (ip_address IS NOT NULL AND ip_address = ?)
-          )
-        ORDER BY id DESC
-        LIMIT 1
-        """,
-        (username, ip_address),
-    ).fetchone()
-    if row:
-        return row
-
-    user_row = auth.execute(
-        f"SELECT id, username FROM {T_USERS} WHERE LOWER(username) = LOWER(?) AND is_banned = {BOOL_TRUE}",
-        (username,),
-    ).fetchone()
-    return user_row
-
-
-def get_sugarword_index(user_id: int) -> int | None:
+def get_sugarword_index(user_id: str) -> int | None:
+    """Query Database 2 (Honeychecker DB) solely by user_id."""
     with get_honeychecker_conn() as hc:
         row = hc.execute(
-            f"SELECT sugarword_index FROM {T_SUGARWORDS} WHERE user_id = ?",
+            "SELECT sugarword_index FROM honeychecker_indices WHERE user_id = ?",
             (user_id,),
         ).fetchone()
         return int(row["sugarword_index"]) if row else None
 
 
-def seed_demo_data_if_empty(generate_fn: Callable[[str, int, str], list[str]]) -> None:
-    """Populate realistic graduation-defense starter data on first run only."""
+def store_user_with_sweetwords(
+    username: str,
+    real_password: str,
+    generate_fn: Callable[[str, int], list[str]],
+    ip_address: str = "127.0.0.1",
+    user_agent: str = "",
+    created_at: str | None = None,
+    log_event: bool = True,
+    on_honeywords_generated: Callable[[str, list[str], int], None] | None = None,
+) -> dict[str, Any]:
+    """
+    Generate 19 LSTM honeywords, shuffle with the real password into 20 sweetwords
+    using secrets.SystemRandom(), and persist across Auth DB + Honeychecker DB with
+    atomic rollback on cross-database failure.
+    """
+    honeywords = generate_fn(real_password, 19)
+    if len(honeywords) < 19:
+        raise RuntimeError(f"Expected 19 honeywords from LSTM generator, received {len(honeywords)}.")
+
+    generated_decoys = list(honeywords[:19])
+    sweetwords = [real_password, *generated_decoys]
+    secrets.SystemRandom().shuffle(sweetwords)
+    sugarword_index = sweetwords.index(real_password)
+
+    if on_honeywords_generated is not None:
+        on_honeywords_generated(username, generated_decoys, sugarword_index)
+
+    hashed_sweetwords = [(idx, hash_password(sw)) for idx, sw in enumerate(sweetwords)]
+
+    user_id = str(uuid.uuid4())
+    ts = created_at or utc_now_iso()
+
     with get_auth_conn() as auth:
-        count = int(auth.execute(f"SELECT COUNT(*) AS c FROM {T_USERS}").fetchone()["c"])
+        auth.execute(
+            f"""
+            INSERT INTO users (id, username, is_banned, created_at)
+            VALUES (?, ?, {AUTH_BOOL_FALSE}, ?)
+            """,
+            (user_id, username, ts),
+        )
+        auth.executemany(
+            """
+            INSERT INTO sweetwords (user_id, sweetword_index, password_hash)
+            VALUES (?, ?, ?)
+            """,
+            [(user_id, idx, h) for idx, h in hashed_sweetwords],
+        )
+        if log_event:
+            log_security_event(
+                auth,
+                event_type="REGISTER",
+                username=username,
+                user_id=user_id,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                details="Account registered and initialized with 20 LSTM sweetwords",
+                created_at=ts,
+            )
+
+        # Write to Database 2 (Honeychecker DB). If this fails for ANY reason,
+        # immediately roll back Database 1 so no orphaned/broken account remains.
+        try:
+            save_sugarword_index(user_id=user_id, sugarword_index=sugarword_index, created_at=ts)
+        except Exception:
+            auth.rollback()
+            raise
+
+        # Commit Database 1; if committing DB 1 fails after DB 2 succeeded,
+        # clean up the DB 2 entry to preserve cross-DB consistency.
+        try:
+            auth.commit()
+        except Exception:
+            delete_sugarword_index(user_id)
+            raise
+
+    return {
+        "id": user_id,
+        "username": username,
+        "created_at": ts,
+    }
+
+
+def seed_demo_data_if_empty(generate_fn: Callable[[str, int], list[str]]) -> None:
+    """Populate realistic starter data on first run only (LSTM-only, dual-DB)."""
+    with get_auth_conn() as auth:
+        count = int(auth.execute("SELECT COUNT(*) AS c FROM users").fetchone()["c"])
         if count > 0:
             return
 
@@ -369,104 +445,105 @@ def seed_demo_data_if_empty(generate_fn: Callable[[str, int, str], list[str]]) -
         return (now - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     demo_users = [
-        ("ahmed", "ahmed.hassan@decoyauth.edu", "Ahmed@2026", "LSTM", 144),
-        ("sara", "sara.mahmoud@decoyauth.edu", "Sara#2026", "LSTM", 120),
-        ("omar", "omar.khaled@decoyauth.edu", "Omar!9921", "RNN", 96),
-        ("layla", "layla.nasser@decoyauth.edu", "Layla$404", "LSTM", 68),
-        ("youssef", "youssef.adel@decoyauth.edu", "Youssef_88", "RNN", 32),
+        ("ahmed", "Ahmed@2026", 144, "10.24.0.12"),
+        ("sara", "Sara#2026", 120, "10.24.0.15"),
+        ("omar", "Omar!9921", 96, "10.24.0.21"),
+        ("layla", "Layla$404", 68, "10.24.0.34"),
+        ("youssef", "Youssef_88", 32, "10.24.0.41"),
     ]
 
-    for uname, email, pw, model, hrs in demo_users:
+    user_ids: dict[str, str] = {}
+    for uname, pw, hrs, reg_ip in demo_users:
         try:
-            store_user_with_sweetwords(
+            created = store_user_with_sweetwords(
                 username=uname,
-                email=email,
                 real_password=pw,
-                model_type=model,
                 generate_fn=generate_fn,
-                ip_address="10.24.0.12",
+                ip_address=reg_ip,
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
                 created_at=ago(hrs),
                 log_event=True,
             )
+            user_ids[uname] = created["id"]
         except Exception:
             # Another concurrent cold start already seeded this user
             return
 
     historical_events = [
-        (138, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (134, "omar", "192.168.10.22", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (130, "ahmed", "192.168.10.18", "FAILED_LOGIN", "WARNING", "Password did not match any stored sweetword"),
-        (116, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (112, "ahmed", "192.168.10.18", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (108, "unknown_bot", "45.134.26.91", "FAILED_LOGIN", "WARNING", "Unknown account credential probe"),
-        (94, "omar", "192.168.10.22", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (90, "layla", "192.168.10.31", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (86, "sara", "192.168.10.14", "FAILED_LOGIN", "WARNING", "Typo detected — no sweetword match"),
-        (84, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (80, "omar", "192.168.10.22", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (70, "layla", "192.168.10.31", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (65, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (62, "omar", "91.215.85.142", "FAILED_LOGIN", "WARNING", "External wrong-password attempt"),
-        (58, "youssef", "192.168.10.44", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (55, "layla", "192.168.10.31", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (46, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (43, "youssef", "192.168.10.44", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (40, "omar", "192.168.10.22", "FAILED_LOGIN", "WARNING", "No sweetword matched submitted password"),
-        (38, "omar", "192.168.10.22", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (34, "layla", "192.168.10.31", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (31, "youssef", "185.220.101.77", "HONEYWORD_BREACH", "CRITICAL", "Honeyword trap triggered from Tor exit node — IP blocked"),
-        (22, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (20, "layla", "192.168.10.31", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (18, "omar", "192.168.10.22", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (16, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (14, "ahmed", "185.220.101.42", "FAILED_LOGIN", "WARNING", "Suspicious login probe prior to credential stuffing"),
-        (12, "youssef", "192.168.10.44", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (10, "layla", "192.168.10.31", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (6, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (5, "omar", "192.168.10.22", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (4, "layla", "192.168.10.31", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (3, "youssef", "192.168.10.44", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (2.2, "sara", "192.168.10.14", "FAILED_LOGIN", "WARNING", "Password did not match any stored sweetword"),
-        (1.6, "sara", "192.168.10.14", "LOGIN_SUCCESS", "INFO", "Verified sugarword index via Honeychecker"),
-        (0.7, "ahmed", "185.220.101.42", "HONEYWORD_BREACH", "CRITICAL", 'Breach detected: user "ahmed" triggered a honeyword — Auto-Banned'),
-        (0.3, "ahmed", "185.220.101.42", "BLOCKED_ACCESS", "WARNING", "Blocked repeat attempt from auto-banned account/IP"),
+        (138, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (134, "omar", "192.168.10.22", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (130, "ahmed", "192.168.10.18", "LOGIN_FAILED", "Invalid password — no stored hash matched"),
+        (116, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (112, "ahmed", "192.168.10.18", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (108, "unknown_bot", "45.134.26.91", "LOGIN_FAILED", "Failed login attempt for unknown username"),
+        (94, "omar", "192.168.10.22", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (90, "layla", "192.168.10.31", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (86, "sara", "192.168.10.14", "LOGIN_FAILED", "Invalid password — no stored hash matched"),
+        (84, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (80, "omar", "192.168.10.22", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (70, "layla", "192.168.10.31", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (65, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (62, "omar", "91.215.85.142", "LOGIN_FAILED", "Invalid password — no stored hash matched"),
+        (58, "youssef", "192.168.10.44", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (55, "layla", "192.168.10.31", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (46, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (43, "youssef", "192.168.10.44", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (40, "omar", "192.168.10.22", "LOGIN_FAILED", "Invalid password — no stored hash matched"),
+        (38, "omar", "192.168.10.22", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (34, "layla", "192.168.10.31", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (
+            31,
+            "youssef",
+            "185.220.101.77",
+            "BREACH_DETECTED",
+            'Honeyword breach detected for user "youssef" (matched index #14) — Account automatically banned',
+        ),
+        (28, "youssef", "10.24.0.1", "ACCOUNT_UNBANNED", "Account unbanned by security administrator"),
+        (22, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (20, "layla", "192.168.10.31", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (18, "omar", "192.168.10.22", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (16, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (14, "ahmed", "185.220.101.42", "LOGIN_FAILED", "Invalid password — no stored hash matched"),
+        (12, "youssef", "192.168.10.44", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (10, "layla", "192.168.10.31", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (6, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (5, "omar", "192.168.10.22", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (4, "layla", "192.168.10.31", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (3, "youssef", "192.168.10.44", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (2.2, "sara", "192.168.10.14", "LOGIN_FAILED", "Invalid password — no stored hash matched"),
+        (1.6, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
+        (
+            0.7,
+            "ahmed",
+            "185.220.101.42",
+            "BREACH_DETECTED",
+            'Honeyword breach detected for user "ahmed" (matched index #7) — Account automatically banned',
+        ),
+        (0.3, "ahmed", "185.220.101.42", "LOGIN_FAILED", "Blocked login attempt for banned account"),
     ]
 
     with get_auth_conn() as auth:
         auth.executemany(
-            f"""
-            INSERT INTO {T_EVENTS} (timestamp, username, ip_address, event_type, severity, details)
-            VALUES (?, ?, ?, ?, ?, ?)
+            """
+            INSERT INTO security_events (user_id, username, event_type, ip_address, user_agent, details, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             [
-                (ago(hrs), uname, ip, etype, sev, details)
-                for hrs, uname, ip, etype, sev, details in historical_events
+                (
+                    user_ids.get(uname),
+                    uname,
+                    etype,
+                    ip,
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                    details,
+                    ago(hrs),
+                )
+                for hrs, uname, ip, etype, details in historical_events
             ],
         )
 
-        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_TRUE} WHERE username = 'ahmed'")
         auth.execute(
-            f"""
-            INSERT INTO {T_BANS} (username, ip_address, reason, banned_at, active)
-            VALUES (?, ?, ?, ?, {BOOL_TRUE})
-            """,
-            (
-                "ahmed",
-                "185.220.101.42",
-                "Honeyword trap triggered during credential stuffing — Auto-Banned",
-                ago(0.7),
-            ),
-        )
-        auth.execute(
-            f"""
-            INSERT INTO {T_BANS} (username, ip_address, reason, banned_at, active)
-            VALUES (?, ?, ?, ?, {BOOL_TRUE})
-            """,
-            (
-                None,
-                "185.220.101.77",
-                "Automated Tor honeyword breach attempt against youssef",
-                ago(31),
-            ),
+            f"UPDATE users SET is_banned = {AUTH_BOOL_TRUE} WHERE username = ?",
+            ("ahmed",),
         )
         auth.commit()

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { AuthSplitLayout } from '@/components/AuthSplitLayout';
@@ -14,6 +14,10 @@ export function AdminLoginPage() {
   const [touched, setTouched] = useState({ username: false, password: false });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = `${t.brand} — ${t.securityConsole}`;
+  }, [t.brand, t.securityConsole]);
 
   if (tokenStore.getAdminToken()) {
     return <Navigate to="/dashboard" replace />;
@@ -49,7 +53,6 @@ export function AdminLoginPage() {
 
   return (
     <AuthSplitLayout
-      variant="admin"
       footer={
         <div className="flex items-center justify-between gap-3 text-[12.5px]">
           <Link

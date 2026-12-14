@@ -1,15 +1,14 @@
-"""Honeyword Generation (RNN & LSTM) with Structure-Constrained Decoding.
+"""Honeyword Generation (LSTM) with Structure-Constrained Decoding.
 
-DecoyAuth_proj - Task 2 (Part 2: Honeyword Generation Function)
+DecoyAuth_proj - Honeyword Generation Function (LSTM-only live inference)
 
-Supports both:
-  * PyTorch (`HoneywordGenerator`, using `*.pt` checkpoints)
-  * ONNX Runtime + NumPy (`ONNXHoneywordGenerator`, using `*.onnx` models — no PyTorch required)
+Supports:
+  * ONNX Runtime + NumPy (`ONNXHoneywordGenerator`, default — using `lstm_model.onnx`, no PyTorch required)
+  * PyTorch (`HoneywordGenerator`, optional local mode — using `lstm_model.pt` when explicitly enabled)
 
 Public API
 ----------
-    generate_honeywords(real_password, num_passwords, model_type="lstm", **options)
-        -> List[str]
+    generate_honeywords(real_password, num_passwords, **options) -> List[str]
 """
 
 from __future__ import annotations
@@ -212,23 +211,25 @@ def load_model_and_vocab(
     vocab_path: str = "vocab.json",
     device=None,
 ):
-    """Load a trained PyTorch RNN/LSTM checkpoint and vocabulary metadata."""
+    """Load the trained PyTorch LSTM checkpoint and vocabulary metadata."""
     if not TORCH_AVAILABLE:
         raise RuntimeError(
             "PyTorch is not installed in this environment. Use ONNXHoneywordGenerator instead."
         )
     if not os.path.isfile(model_path):
         raise FileNotFoundError(
-            f"Model checkpoint '{model_path}' not found. Run train_models.py first."
+            f"LSTM model checkpoint '{model_path}' not found. Run train_models.py first."
         )
 
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
     vocab_cfg = load_vocab(vocab_path)
 
     ckpt = torch.load(model_path, map_location=device, weights_only=True)
+    if str(ckpt.get("model_type", "lstm")).lower() != "lstm":
+        raise ValueError("Only the LSTM model checkpoint is supported for live inference.")
     model = CharPasswordModel(
         vocab_size=ckpt["vocab_size"],
-        model_type=ckpt["model_type"],
+        model_type="lstm",
         embed_dim=ckpt["embed_dim"],
         hidden_dim=ckpt["hidden_dim"],
         num_layers=ckpt["num_layers"],
@@ -240,10 +241,10 @@ def load_model_and_vocab(
 
 
 # ==========================================
-# 3A. PyTorch Honeyword Generator
+# 3A. PyTorch Honeyword Generator (LSTM)
 # ==========================================
 class HoneywordGenerator:
-    """Structure-constrained honeyword generator on top of a trained PyTorch RNN/LSTM."""
+    """Structure-constrained honeyword generator on top of the trained PyTorch LSTM."""
 
     def __init__(self, model, vocab_cfg: Dict, device) -> None:
         if not TORCH_AVAILABLE:
@@ -573,34 +574,35 @@ class ONNXHoneywordGenerator:
 
 
 # ==========================================
-# 4. Unified Functional API (PyTorch or ONNX)
+# 4. Unified Functional API (LSTM-Only: ONNX Default, Optional PyTorch)
 # ==========================================
 GeneratorType = Union[HoneywordGenerator, ONNXHoneywordGenerator]
 _GENERATORS: Dict[Tuple[str, str, str], GeneratorType] = {}
 
 
 def get_generator(
-    model_type: str = "lstm",
     model_path: Optional[str] = None,
     vocab_path: str = "vocab.json",
     backend: Optional[str] = None,
 ) -> GeneratorType:
-    """Load (once) and cache a PyTorch or ONNX generator for the chosen model."""
-    chosen_backend = (backend or "").strip().lower()
-    if not chosen_backend:
-        if model_path and model_path.lower().endswith(".onnx"):
-            chosen_backend = "onnx"
-        elif TORCH_AVAILABLE:
-            chosen_backend = "pytorch"
-        elif ONNX_AVAILABLE:
-            chosen_backend = "onnx"
-        else:
+    """Load (once) and cache the LSTM honeyword generator (ONNX default; PyTorch if explicitly enabled)."""
+    env_backend = os.environ.get("DECOYAUTH_ENGINE", "").strip().lower()
+    chosen_backend = (backend or env_backend).strip().lower()
+
+    if chosen_backend == "pytorch":
+        if not TORCH_AVAILABLE:
             raise RuntimeError(
-                "Neither PyTorch nor ONNX Runtime is available in this environment."
+                "PyTorch mode was explicitly enabled, but torch is not installed."
             )
+    else:
+        if not ONNX_AVAILABLE:
+            raise RuntimeError(
+                "onnxruntime is required for default LSTM ONNX inference."
+            )
+        chosen_backend = "onnx"
 
     ext = "onnx" if chosen_backend == "onnx" else "pt"
-    path = model_path or f"{model_type.lower()}_model.{ext}"
+    path = model_path or f"lstm_model.{ext}"
     key = (chosen_backend, os.path.abspath(path), os.path.abspath(vocab_path))
 
     if key not in _GENERATORS:
@@ -617,49 +619,49 @@ def get_generator(
 def generate_honeywords(
     real_password: str,
     num_passwords: int,
-    model_type: str = "lstm",
     model_path: Optional[str] = None,
     vocab_path: str = "vocab.json",
     backend: Optional[str] = None,
     **options,
 ) -> List[str]:
-    """Return `num_passwords` honeywords for `real_password` using PyTorch or ONNX."""
-    generator = get_generator(model_type, model_path, vocab_path, backend=backend)
+    """Return `num_passwords` LSTM honeywords for `real_password` (Structure-Constrained Decoding + Edit Distance >= 2)."""
+    generator = get_generator(model_path=model_path, vocab_path=vocab_path, backend=backend)
     return generator.generate(real_password, num_passwords, **options)
 
 
 # ==========================================
-# 5. Demo & Side-by-Side Model Testing
+# 5. CLI Testing (LSTM Only)
 # ==========================================
 if __name__ == "__main__":
     sample_password = input("Enter a real password to test (default:Mohammed@2024): ")
     sample_password = sample_password.strip("\r\n") or "Mohammed@2024"
 
-    count_str = input("Enter number of honeywords to generate (default: 20): ").strip()
-    num_decoys = int(count_str) if count_str.isdigit() and int(count_str) > 0 else 20
+    count_str = input("Enter number of honeywords to generate (default: 19): ").strip()
+    num_decoys = int(count_str) if count_str.isdigit() and int(count_str) > 0 else 19
 
     print(
         f"\nTarget structure: {class_signature(sample_password)} "
         f"({format_profile(get_char_profile(sample_password))}) | Length: {len(sample_password)}"
     )
 
-    ext = "pt" if TORCH_AVAILABLE else "onnx"
-    for label, ckpt_file in [("RNN", f"rnn_model.{ext}"), ("LSTM", f"lstm_model.{ext}")]:
-        if not os.path.isfile(ckpt_file):
-            print(f"\n[{label}] Model '{ckpt_file}' not found. Skipping.")
-            continue
+    use_pytorch = os.environ.get("DECOYAUTH_ENGINE", "").strip().lower() == "pytorch" and TORCH_AVAILABLE
+    backend_name = "pytorch" if use_pytorch else "onnx"
+    ckpt_file = "lstm_model.pt" if use_pytorch else "lstm_model.onnx"
 
+    if not os.path.isfile(ckpt_file):
+        print(f"\n[LSTM] Model '{ckpt_file}' not found.")
+    else:
         decoys = generate_honeywords(
             sample_password,
             num_decoys,
-            model_type=label.lower(),
             model_path=ckpt_file,
+            backend=backend_name,
         )
 
         target_sig = class_signature(sample_password)
         matched = sum(1 for hw in decoys if class_signature(hw) == target_sig)
         print(f"\n{'=' * 60}")
-        print(f"[{label} Model] Real Password: {sample_password}")
+        print(f"[LSTM Model ({backend_name.upper()})] Real Password: {sample_password}")
         print(
             f"Generated {len(decoys)} Honeywords (Structure Match: {matched}/{len(decoys)}):"
         )

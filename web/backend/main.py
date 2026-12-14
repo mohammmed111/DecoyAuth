@@ -1,28 +1,22 @@
 """
 DecoyAuth — FastAPI Backend Server
 
-Intelligent Authentication System Using Honey Passwords.
-Wired directly to the real trained PyTorch LSTM/RNN models in ml/generate_honeywords.py
-and real evaluation metrics from ml/training_history.json.
+Dual-database authentication backend using LSTM-only ONNX honeyword generation
+with physically separated Auth DB (`DATABASE_URL`) and Honeychecker DB
+(`HONEYCHECKER_DATABASE_URL`), linked solely via `user_id`.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import os
-import secrets
 import sys
-import time
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Literal
-
-try:
-    import torch
-except ImportError:
-    torch = None  # type: ignore[assignment]
+from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,8 +25,8 @@ from pydantic import BaseModel, Field
 # Locate ml/ directory and add it directly to sys.path
 _BACKEND_DIR = Path(__file__).resolve().parent
 _CANDIDATE_ML_DIRS = [
-    _BACKEND_DIR.parents[1] / "ml",  # d:\test\decoyDecoyAuth\ml
-    _BACKEND_DIR.parents[2] / "ml",  # d:\test\ml
+    _BACKEND_DIR.parents[1] / "ml",
+    _BACKEND_DIR.parents[2] / "ml",
 ]
 ML_DIR: Path | None = None
 for _cand in _CANDIDATE_ML_DIRS:
@@ -53,18 +47,16 @@ from generate_honeywords import (  # noqa: E402
 )
 
 from database import (  # noqa: E402
-    BOOL_FALSE,
-    BOOL_TRUE,
-    DB_BACKEND,
-    LIKE_OP,
-    T_BANS,
-    T_EVENTS,
-    T_SWEETWORDS,
-    T_USERS,
+    AUTH_BOOL_FALSE,
+    AUTH_BOOL_TRUE,
+    AUTH_DB_BACKEND,
+    AUTH_LIKE_OP,
+    HC_DB_BACKEND,
+    check_databases_health,
+    format_timestamp,
     get_auth_conn,
     get_sugarword_index,
     init_databases,
-    is_banned_user_or_ip,
     log_security_event,
     seed_demo_data_if_empty,
     store_user_with_sweetwords,
@@ -78,92 +70,53 @@ from security import (  # noqa: E402
     verify_password,
 )
 
+STEALTH_LOGIN_ERROR = "Invalid username or password"
+logger = logging.getLogger("decoyauth.demo")
+
 
 def _resolve_engine_mode() -> str:
+    """Default to ONNX Runtime (`lstm_model.onnx`); enable PyTorch only if explicitly requested."""
     forced = os.environ.get("DECOYAUTH_ENGINE", "").strip().lower()
-    if forced in ("onnx", "pytorch"):
-        return forced
-    if TORCH_AVAILABLE and (ML_DIR / "lstm_model.pt").is_file():
-        return "pytorch"
+    if forced == "pytorch":
+        if TORCH_AVAILABLE and (ML_DIR / "lstm_model.pt").is_file():
+            return "pytorch"
+        raise RuntimeError(
+            "DECOYAUTH_ENGINE=pytorch requested, but torch or ml/lstm_model.pt is unavailable."
+        )
     if ONNX_AVAILABLE and (ML_DIR / "lstm_model.onnx").is_file():
         return "onnx"
     raise RuntimeError(
-        "No supported ML inference backend available (install torch with *.pt or onnxruntime with *.onnx)."
+        "ONNX Runtime and ml/lstm_model.onnx are required for live LSTM inference."
     )
 
 
 ENGINE_MODE = _resolve_engine_mode()
 
 
-def _ml_paths(model_type: str) -> tuple[str, str, str]:
-    mt = "rnn" if (model_type or "").strip().lower() == "rnn" else "lstm"
-    ext = "onnx" if ENGINE_MODE == "onnx" else "pt"
-    model_path = ML_DIR / f"{mt}_model.{ext}"
+def _lstm_paths() -> tuple[str, str]:
+    ext = "pt" if ENGINE_MODE == "pytorch" else "onnx"
+    model_path = ML_DIR / f"lstm_model.{ext}"
     vocab_path = ML_DIR / "vocab.json"
     if not model_path.is_file():
-        raise FileNotFoundError(f"Trained model not found: {model_path}")
+        raise FileNotFoundError(f"Trained LSTM model not found: {model_path}")
     if not vocab_path.is_file():
         raise FileNotFoundError(f"Vocabulary file not found: {vocab_path}")
-    return mt, str(model_path), str(vocab_path)
+    return str(model_path), str(vocab_path)
 
 
-def generate_real_honeywords(
-    real_password: str,
-    num_passwords: int = 19,
-    model_type: str = "lstm",
-) -> list[str]:
-    """Invoke the real LSTM/RNN generator via PyTorch (local) or ONNX Runtime (cloud)."""
-    mt, model_path, vocab_path = _ml_paths(model_type)
+def generate_real_honeywords(real_password: str, num_passwords: int = 19) -> list[str]:
+    """Invoke the LSTM model exclusively (Structure-Constrained Decoding + Edit Distance >= 2)."""
+    model_path, vocab_path = _lstm_paths()
     return _ml_generate_honeywords(
         real_password=real_password,
         num_passwords=num_passwords,
-        model_type=mt,
         model_path=model_path,
         vocab_path=vocab_path,
         backend=ENGINE_MODE,
+        min_edit_distance=2,
     )
 
 
-def load_training_metrics() -> dict[str, Any]:
-    """Read real test metrics directly from ml/training_history.json."""
-    history_path = ML_DIR / "training_history.json"
-    if not history_path.is_file():
-        raise FileNotFoundError(f"Training history file not found: {history_path}")
-
-    with open(history_path, "r", encoding="utf-8") as f:
-        raw = json.load(f)
-
-    def extract(key: str) -> dict[str, Any]:
-        entry = raw[key]
-        test = entry["test"]
-        return {
-            "test_acc": round(float(test["acc"]) * 100.0, 2),
-            "test_loss": round(float(test["loss"]), 4),
-            "perplexity": round(float(test["perplexity"]), 2),
-            "best_epoch": int(entry.get("best_epoch", len(entry.get("val_loss", [])))),
-        }
-
-    ext = "onnx" if ENGINE_MODE == "onnx" else "pt"
-    device = (
-        "cuda"
-        if (ENGINE_MODE == "pytorch" and torch is not None and torch.cuda.is_available())
-        else "cpu"
-    )
-    return {
-        "mode": ENGINE_MODE,
-        "device": device,
-        "lstm": extract("lstm"),
-        "rnn": extract("rnn"),
-        "models_present": {
-            "lstm": (ML_DIR / f"lstm_model.{ext}").is_file(),
-            "rnn": (ML_DIR / f"rnn_model.{ext}").is_file(),
-            "vocab": (ML_DIR / "vocab.json").is_file(),
-            "history": history_path.is_file(),
-        },
-    }
-
-
-_TRAINING_METRICS = load_training_metrics()
 _APP_INITIALIZED = False
 
 
@@ -183,9 +136,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="DecoyAuth API",
-    description="Intelligent Authentication System Using Honey Passwords (PyTorch LSTM/RNN)",
-    version="2.0.0",
+    title="Authentication Service API",
+    version="3.0.0",
     lifespan=lifespan,
 )
 
@@ -220,9 +172,7 @@ app.add_middleware(
 
 class RegisterRequest(BaseModel):
     username: str = Field(..., min_length=2, max_length=64)
-    email: str = Field(..., min_length=4, max_length=120)
     password: str = Field(..., min_length=4, max_length=128)
-    model_type: Literal["LSTM", "RNN", "lstm", "rnn"] = "LSTM"
 
 
 class LoginRequest(BaseModel):
@@ -237,17 +187,6 @@ class AdminLoginRequest(BaseModel):
 
 class BanUserRequest(BaseModel):
     reason: str = "Manually banned by security administrator"
-    ip_address: str | None = None
-
-
-class SimulateGenerateRequest(BaseModel):
-    password: str = Field(..., min_length=3, max_length=128)
-    model_type: Literal["LSTM", "RNN", "lstm", "rnn"] = "LSTM"
-
-
-class SimulateBreachRequest(BaseModel):
-    username: str = Field(..., min_length=1, max_length=64)
-    ip_address: str = Field(default="185.220.101.99", min_length=3, max_length=64)
 
 
 # ---------------------------------------------------------------------------
@@ -261,6 +200,10 @@ def get_client_ip(request: Request) -> str:
     if request.client and request.client.host:
         return request.client.host
     return "127.0.0.1"
+
+
+def get_user_agent(request: Request) -> str:
+    return (request.headers.get("user-agent") or "")[:300]
 
 
 def require_user(authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -281,18 +224,36 @@ def require_admin(authorization: str | None = Header(default=None)) -> dict[str,
     return payload
 
 
+def _serialize_event(row: Any) -> dict[str, Any]:
+    return {
+        "id": int(row["id"]),
+        "user_id": row["user_id"],
+        "username": row["username"],
+        "event_type": row["event_type"],
+        "ip_address": row["ip_address"],
+        "user_agent": row["user_agent"] or "",
+        "details": row["details"],
+        "created_at": format_timestamp(row["created_at"]),
+    }
+
+
 # ---------------------------------------------------------------------------
-# Public / User Auth Routes
+# Health Check & Public Stealth Auth Routes
 # ---------------------------------------------------------------------------
 
 @app.get("/")
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
+    db_health = check_databases_health()
+    all_connected = db_health["auth_db_connected"] and db_health["honeychecker_db_connected"]
     return {
-        "status": "ok",
-        "service": "DecoyAuth API",
-        "database": DB_BACKEND,
-        "ml": _TRAINING_METRICS,
+        "status": "ok" if all_connected else "degraded",
+        "auth_db": AUTH_DB_BACKEND,
+        "honeychecker_db": HC_DB_BACKEND,
+        "auth_db_connected": db_health["auth_db_connected"],
+        "honeychecker_db_connected": db_health["honeychecker_db_connected"],
+        "model": "lstm",
+        "mode": ENGINE_MODE,
         "timestamp": utc_now_iso(),
     }
 
@@ -300,31 +261,57 @@ def health_check() -> dict[str, Any]:
 @app.post("/api/register")
 def register_user(body: RegisterRequest, request: Request) -> dict[str, Any]:
     username = body.username.strip()
-    email = body.email.strip()
-    ip_address = get_client_ip(request)
+    if len(username) < 2:
+        raise HTTPException(status_code=400, detail="Username must be at least 2 characters long")
 
-    if "@" not in email or "." not in email.split("@")[-1]:
-        raise HTTPException(status_code=400, detail="Please enter a valid email address")
+    ip_address = get_client_ip(request)
+    user_agent = get_user_agent(request)
 
     with get_auth_conn() as auth:
         existing = auth.execute(
-            f"SELECT id FROM {T_USERS} WHERE LOWER(username) = LOWER(?)",
+            "SELECT id FROM users WHERE LOWER(username) = LOWER(?)",
             (username,),
         ).fetchone()
         if existing:
             raise HTTPException(status_code=409, detail="Username is already taken")
 
-    user = store_user_with_sweetwords(
-        username=username,
-        email=email,
-        real_password=body.password,
-        model_type=body.model_type.upper(),
-        generate_fn=generate_real_honeywords,
-        ip_address=ip_address,
-    )
+    def _demo_log_honeywords(uname: str, honeywords: list[str], sugarword_index: int) -> None:
+        if os.getenv("DEMO_LOG_HONEYWORDS", "false").strip().lower() == "true":
+            payload = {
+                "event": "DEMO_HONEYWORDS_GENERATED",
+                "username": uname,
+                "sugarword_index": sugarword_index,
+                "honeywords": honeywords,
+            }
+            line = f"[DECOYAUTH DEMO] {json.dumps(payload, ensure_ascii=False)}"
+            logger.info(line)
+            print(line, flush=True)
+
+    try:
+        user = store_user_with_sweetwords(
+            username=username,
+            real_password=body.password,
+            generate_fn=generate_real_honeywords,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            on_honeywords_generated=_demo_log_honeywords,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to complete registration. Please try again.",
+        )
+
+    # Strict stealth response: standard user payload only
     return {
-        "message": "Account registered and protected with 20 sweetwords.",
-        "user": user,
+        "message": "Account created successfully.",
+        "user": {
+            "id": user["id"],
+            "username": user["username"],
+            "created_at": user["created_at"],
+        },
     }
 
 
@@ -332,46 +319,45 @@ def register_user(body: RegisterRequest, request: Request) -> dict[str, Any]:
 def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
     username = body.username.strip()
     ip_address = get_client_ip(request)
+    user_agent = get_user_agent(request)
 
     with get_auth_conn() as auth:
-        # 1. Check if user or IP is already banned
-        ban = is_banned_user_or_ip(auth, username, ip_address)
-        if ban is not None:
-            log_security_event(
-                auth,
-                username=username,
-                ip_address=ip_address,
-                event_type="BLOCKED_ACCESS",
-                severity="WARNING",
-                details=f"Blocked login attempt from banned account/IP ({ip_address})",
-            )
-            auth.commit()
-            raise HTTPException(
-                status_code=403,
-                detail="Access blocked. This account or IP address has been suspended.",
-            )
-
-        # 2. Fetch user
+        # 1. Look up user in Database 1 (Auth DB)
         user = auth.execute(
-            f"SELECT id, username, email, model_type, created_at, is_banned FROM {T_USERS} WHERE LOWER(username) = LOWER(?)",
+            "SELECT id, username, is_banned, created_at FROM users WHERE LOWER(username) = LOWER(?)",
             (username,),
         ).fetchone()
 
         if user is None:
             log_security_event(
                 auth,
+                event_type="LOGIN_FAILED",
                 username=username,
+                user_id=None,
                 ip_address=ip_address,
-                event_type="FAILED_LOGIN",
-                severity="WARNING",
-                details="Failed login attempt for non-existent username",
+                user_agent=user_agent,
+                details="Failed login attempt for unknown username",
             )
             auth.commit()
-            raise HTTPException(status_code=401, detail="Invalid credentials")
+            raise HTTPException(status_code=401, detail=STEALTH_LOGIN_ERROR)
 
-        # 3. Verify against all 20 hashed sweetwords in auth store
+        # 2. If account is banned, log the attempt and return generic stealth error
+        if bool(user["is_banned"]):
+            log_security_event(
+                auth,
+                event_type="LOGIN_FAILED",
+                username=user["username"],
+                user_id=user["id"],
+                ip_address=ip_address,
+                user_agent=user_agent,
+                details="Blocked login attempt for banned account",
+            )
+            auth.commit()
+            raise HTTPException(status_code=401, detail=STEALTH_LOGIN_ERROR)
+
+        # 3. Verify submitted password against all 20 stored hashes in Database 1
         rows = auth.execute(
-            f"SELECT sweetword_index, password_hash FROM {T_SWEETWORDS} WHERE user_id = ? ORDER BY sweetword_index ASC",
+            "SELECT sweetword_index, password_hash FROM sweetwords WHERE user_id = ? ORDER BY sweetword_index ASC",
             (user["id"],),
         ).fetchall()
 
@@ -381,30 +367,52 @@ def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
                 matched_index = int(row["sweetword_index"])
                 break
 
-        # 4. No sweetword matched -> ordinary FAILED_LOGIN (no honeyword breach)
+        # 4. No hash matched -> ordinary LOGIN_FAILED
         if matched_index is None:
             log_security_event(
                 auth,
+                event_type="LOGIN_FAILED",
                 username=user["username"],
+                user_id=user["id"],
                 ip_address=ip_address,
-                event_type="FAILED_LOGIN",
-                severity="WARNING",
-                details="Password did not match any stored sweetword",
+                user_agent=user_agent,
+                details="Invalid password — no stored hash matched",
             )
             auth.commit()
-            raise HTTPException(status_code=401, detail="Invalid credentials")
+            raise HTTPException(status_code=401, detail=STEALTH_LOGIN_ERROR)
 
-        # 5. Query isolated honeychecker store to compare matched_index vs sugarword_index
-        sugarword_index = get_sugarword_index(int(user["id"]))
+        # 5. Query isolated Database 2 (Honeychecker DB) solely by user_id
+        try:
+            sugarword_index = get_sugarword_index(str(user["id"]))
+        except Exception:
+            raise HTTPException(
+                status_code=503,
+                detail="Authentication service temporarily unavailable. Please try again.",
+            )
 
-        if sugarword_index is not None and matched_index == sugarword_index:
+        if sugarword_index is None:
             log_security_event(
                 auth,
+                event_type="LOGIN_FAILED",
                 username=user["username"],
+                user_id=user["id"],
                 ip_address=ip_address,
+                user_agent=user_agent,
+                details="Verification record unavailable for account",
+            )
+            auth.commit()
+            raise HTTPException(status_code=401, detail=STEALTH_LOGIN_ERROR)
+
+        # 6A. Match (Real Password) -> allow standard login
+        if matched_index == sugarword_index:
+            log_security_event(
+                auth,
                 event_type="LOGIN_SUCCESS",
-                severity="INFO",
-                details="Sugarword verified by Honeychecker — session granted",
+                username=user["username"],
+                user_id=user["id"],
+                ip_address=ip_address,
+                user_agent=user_agent,
+                details="Authenticated successfully",
             )
             auth.commit()
             token = create_token(
@@ -417,66 +425,48 @@ def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
                 "user": {
                     "id": user["id"],
                     "username": user["username"],
-                    "email": user["email"],
-                    "model_type": user["model_type"],
-                    "created_at": user["created_at"],
+                    "created_at": format_timestamp(user["created_at"]),
                 },
             }
 
-        # 6. HONEYWORD MATCH -> CRITICAL BREACH -> silent log + auto-ban + generic error
-        breach_msg = (
-            f'Breach detected: user "{user["username"]}" triggered a honeyword '
-            f"(index #{matched_index}) — Auto-Banned"
+        # 6B. Mismatch (Honeyword — Confirmed Breach) -> auto-ban + critical log + stealth error
+        breach_ts = utc_now_iso()
+        breach_details = (
+            f'Honeyword breach detected for user "{user["username"]}" '
+            f"(matched index #{matched_index}) — Account automatically banned"
+        )
+        auth.execute(
+            f"UPDATE users SET is_banned = {AUTH_BOOL_TRUE} WHERE id = ?",
+            (user["id"],),
         )
         log_security_event(
             auth,
+            event_type="BREACH_DETECTED",
             username=user["username"],
+            user_id=user["id"],
             ip_address=ip_address,
-            event_type="HONEYWORD_BREACH",
-            severity="CRITICAL",
-            details=breach_msg,
-        )
-        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_TRUE} WHERE id = ?", (user["id"],))
-        auth.execute(
-            f"""
-            INSERT INTO {T_BANS} (username, ip_address, reason, banned_at, active)
-            VALUES (?, ?, ?, ?, {BOOL_TRUE})
-            """,
-            (
-                user["username"],
-                ip_address,
-                f"Honeyword trap triggered (index #{matched_index}) — Auto-Banned",
-                utc_now_iso(),
-            ),
+            user_agent=user_agent,
+            details=breach_details,
+            created_at=breach_ts,
         )
         auth.commit()
-
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail=STEALTH_LOGIN_ERROR)
 
 
 @app.get("/api/me")
 def get_current_user(session: dict[str, Any] = Depends(require_user)) -> dict[str, Any]:
     with get_auth_conn() as auth:
         user = auth.execute(
-            f"SELECT id, username, email, model_type, created_at, is_banned FROM {T_USERS} WHERE id = ?",
+            "SELECT id, username, is_banned, created_at FROM users WHERE id = ?",
             (session["user_id"],),
         ).fetchone()
         if not user or bool(user["is_banned"]):
             raise HTTPException(status_code=401, detail="Session no longer active")
-        sw_count = int(
-            auth.execute(
-                f"SELECT COUNT(*) AS c FROM {T_SWEETWORDS} WHERE user_id = ?",
-                (user["id"],),
-            ).fetchone()["c"]
-        )
         return {
             "user": {
                 "id": user["id"],
                 "username": user["username"],
-                "email": user["email"],
-                "model_type": user["model_type"],
-                "created_at": user["created_at"],
-                "sweetword_count": sw_count,
+                "created_at": format_timestamp(user["created_at"]),
             }
         }
 
@@ -498,35 +488,37 @@ def admin_login(body: AdminLoginRequest) -> dict[str, Any]:
 
 @app.get("/api/admin/overview")
 def admin_overview(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
-    metrics = load_training_metrics()
     now = datetime.now(timezone.utc)
 
     with get_auth_conn() as auth:
-        registered_users = int(auth.execute(f"SELECT COUNT(*) AS c FROM {T_USERS}").fetchone()["c"])
-        banned_users = int(
+        total_users = int(auth.execute("SELECT COUNT(*) AS c FROM users").fetchone()["c"])
+        banned_accounts = int(
             auth.execute(
-                f"SELECT COUNT(*) AS c FROM {T_USERS} WHERE is_banned = {BOOL_TRUE}"
+                f"SELECT COUNT(*) AS c FROM users WHERE is_banned = {AUTH_BOOL_TRUE}"
             ).fetchone()["c"]
         )
-        active_bans = int(
+        total_registrations = int(
             auth.execute(
-                f"SELECT COUNT(*) AS c FROM {T_BANS} WHERE active = {BOOL_TRUE}"
+                "SELECT COUNT(*) AS c FROM security_events WHERE event_type = 'REGISTER'"
             ).fetchone()["c"]
         )
-        breach_attempts = int(
+        successful_logins = int(
             auth.execute(
-                f"SELECT COUNT(*) AS c FROM {T_EVENTS} WHERE event_type = 'HONEYWORD_BREACH'"
+                "SELECT COUNT(*) AS c FROM security_events WHERE event_type = 'LOGIN_SUCCESS'"
             ).fetchone()["c"]
         )
-        total_attempts = int(
+        failed_logins = int(
             auth.execute(
-                f"""
-                SELECT COUNT(*) AS c FROM {T_EVENTS}
-                WHERE event_type IN ('LOGIN_SUCCESS', 'FAILED_LOGIN', 'HONEYWORD_BREACH', 'BLOCKED_ACCESS')
-                """
+                "SELECT COUNT(*) AS c FROM security_events WHERE event_type = 'LOGIN_FAILED'"
+            ).fetchone()["c"]
+        )
+        detected_breaches = int(
+            auth.execute(
+                "SELECT COUNT(*) AS c FROM security_events WHERE event_type = 'BREACH_DETECTED'"
             ).fetchone()["c"]
         )
 
+        # Build 7-day activity series (Registrations, Logins, Failed, Breaches)
         day_buckets: list[tuple[str, str]] = []
         for offset in range(6, -1, -1):
             day = now - timedelta(days=offset)
@@ -535,93 +527,93 @@ def admin_overview(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
             day_buckets.append((key, label))
 
         bucket_stats: dict[str, dict[str, int]] = defaultdict(
-            lambda: {"attempts": 0, "breaches": 0, "logins": 0, "failed": 0}
+            lambda: {"registrations": 0, "logins": 0, "failed": 0, "breaches": 0}
         )
 
-        logs = auth.execute(
-            f"""
-            SELECT timestamp, event_type FROM {T_EVENTS}
-            WHERE event_type IN ('LOGIN_SUCCESS', 'FAILED_LOGIN', 'HONEYWORD_BREACH', 'BLOCKED_ACCESS')
+        events_rows = auth.execute(
+            """
+            SELECT created_at, event_type FROM security_events
+            WHERE event_type IN ('REGISTER', 'LOGIN_SUCCESS', 'LOGIN_FAILED', 'BREACH_DETECTED')
             """
         ).fetchall()
 
-        for row in logs:
-            day_key = str(row["timestamp"])[:10]
+        for row in events_rows:
+            day_key = format_timestamp(row["created_at"])[:10]
             et = row["event_type"]
-            bucket_stats[day_key]["attempts"] += 1
-            if et == "HONEYWORD_BREACH":
-                bucket_stats[day_key]["breaches"] += 1
+            if et == "REGISTER":
+                bucket_stats[day_key]["registrations"] += 1
             elif et == "LOGIN_SUCCESS":
                 bucket_stats[day_key]["logins"] += 1
-            else:
+            elif et == "LOGIN_FAILED":
                 bucket_stats[day_key]["failed"] += 1
+            elif et == "BREACH_DETECTED":
+                bucket_stats[day_key]["breaches"] += 1
 
         analytics = [
             {
                 "date": key,
                 "label": label,
-                "attempts": bucket_stats[key]["attempts"],
-                "breaches": bucket_stats[key]["breaches"],
+                "registrations": bucket_stats[key]["registrations"],
                 "logins": bucket_stats[key]["logins"],
                 "failed": bucket_stats[key]["failed"],
+                "breaches": bucket_stats[key]["breaches"],
+                "total": (
+                    bucket_stats[key]["registrations"]
+                    + bucket_stats[key]["logins"]
+                    + bucket_stats[key]["failed"]
+                    + bucket_stats[key]["breaches"]
+                ),
             }
             for key, label in day_buckets
         ]
 
-        recent = analytics[-1]["attempts"] + analytics[-2]["attempts"]
-        prior = max(1, analytics[-3]["attempts"] + analytics[-4]["attempts"])
-        attempts_change_pct = round(((recent - prior) / prior) * 100)
-
-        latest_breach = auth.execute(
+        # Real-time breach alerts feed with account ban state
+        breach_rows = auth.execute(
             f"""
-            SELECT id, timestamp, username, ip_address, event_type, severity, details
-            FROM {T_EVENTS}
-            WHERE event_type = 'HONEYWORD_BREACH'
-            ORDER BY id DESC
-            LIMIT 1
-            """
-        ).fetchone()
-
-        if not latest_breach:
-            latest_breach = auth.execute(
-                f"""
-                SELECT id, timestamp, username, ip_address, event_type, severity, details
-                FROM {T_EVENTS}
-                ORDER BY id DESC
-                LIMIT 1
-                """
-            ).fetchone()
-
-        recent_alerts = auth.execute(
-            f"""
-            SELECT id, timestamp, username, ip_address, event_type, severity, details
-            FROM {T_EVENTS}
-            WHERE severity IN ('CRITICAL', 'WARNING')
-            ORDER BY id DESC
-            LIMIT 5
+            SELECT
+                e.id,
+                e.user_id,
+                e.username,
+                e.event_type,
+                e.ip_address,
+                e.user_agent,
+                e.details,
+                e.created_at,
+                COALESCE(u.is_banned, {AUTH_BOOL_FALSE}) AS account_is_banned
+            FROM security_events e
+            LEFT JOIN users u ON u.id = e.user_id
+            WHERE e.event_type = 'BREACH_DETECTED'
+            ORDER BY e.id DESC
+            LIMIT 50
             """
         ).fetchall()
 
+        breach_alerts = [
+            {
+                **_serialize_event(r),
+                "auto_banned": True,
+                "account_is_banned": bool(r["account_is_banned"]),
+            }
+            for r in breach_rows
+        ]
+
     return {
         "kpis": {
-            "total_attempts": total_attempts,
-            "attempts_change_pct": attempts_change_pct,
-            "registered_users": registered_users,
-            "breach_attempts": breach_attempts,
-            "banned_accounts": max(banned_users, active_bans),
-            "active_bans": active_bans,
-            "lstm_test_accuracy": metrics["lstm"]["test_acc"],
-            "ml_mode": ENGINE_MODE,
-            "device": metrics["device"],
+            "total_users": total_users,
+            "total_registrations": total_registrations,
+            "successful_logins": successful_logins,
+            "failed_logins": failed_logins,
+            "detected_breaches": detected_breaches,
+            "banned_accounts": banned_accounts,
         },
-        "model_metrics": {
-            "lstm": metrics["lstm"],
-            "rnn": metrics["rnn"],
-            "device": metrics["device"],
+        "system": {
+            "auth_db": AUTH_DB_BACKEND,
+            "honeychecker_db": HC_DB_BACKEND,
+            "model": "lstm",
+            "mode": ENGINE_MODE,
         },
         "analytics": analytics,
-        "latest_alert": dict(latest_breach) if latest_breach else None,
-        "recent_alerts": [dict(r) for r in recent_alerts],
+        "breach_alerts": breach_alerts,
     }
 
 
@@ -629,20 +621,26 @@ def admin_overview(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]
 def admin_events(
     event_type: str = Query(default="All"),
     search: str = Query(default=""),
-    limit: int = Query(default=100, ge=1, le=500),
+    limit: int = Query(default=200, ge=1, le=500),
     _: dict[str, Any] = Depends(require_admin),
 ) -> dict[str, Any]:
     clauses: list[str] = []
     params: list[Any] = []
 
     if event_type and event_type != "All":
-        clauses.append("event_type = ?")
-        params.append(event_type)
+        types = [et.strip() for et in event_type.split(",") if et.strip()]
+        if len(types) == 1:
+            clauses.append("event_type = ?")
+            params.append(types[0])
+        elif len(types) > 1:
+            placeholders = ", ".join("?" for _ in types)
+            clauses.append(f"event_type IN ({placeholders})")
+            params.extend(types)
 
     if search.strip():
         q = f"%{search.strip()}%"
         clauses.append(
-            f"(username {LIKE_OP} ? OR ip_address {LIKE_OP} ? OR event_type {LIKE_OP} ? OR details {LIKE_OP} ?)"
+            f"(username {AUTH_LIKE_OP} ? OR ip_address {AUTH_LIKE_OP} ? OR event_type {AUTH_LIKE_OP} ? OR details {AUTH_LIKE_OP} ?)"
         )
         params.extend([q, q, q, q])
 
@@ -651,8 +649,8 @@ def admin_events(
     with get_auth_conn() as auth:
         rows = auth.execute(
             f"""
-            SELECT id, timestamp, username, ip_address, event_type, severity, details
-            FROM {T_EVENTS}
+            SELECT id, user_id, username, event_type, ip_address, user_agent, details, created_at
+            FROM security_events
             {where_sql}
             ORDER BY id DESC
             LIMIT ?
@@ -660,32 +658,36 @@ def admin_events(
             [*params, limit],
         ).fetchall()
 
-    return {"events": [dict(r) for r in rows]}
+    return {"events": [_serialize_event(r) for r in rows]}
 
 
 @app.get("/api/admin/users")
 def admin_users(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
     with get_auth_conn() as auth:
         rows = auth.execute(
-            f"""
+            """
             SELECT
                 u.id,
                 u.username,
-                u.email,
-                u.model_type,
-                u.created_at,
                 u.is_banned,
-                (SELECT COUNT(*) FROM {T_SWEETWORDS} s WHERE s.user_id = u.id) AS sweetword_count
-            FROM {T_USERS} u
-            ORDER BY u.id DESC
+                u.created_at,
+                (SELECT COUNT(*) FROM sweetwords s WHERE s.user_id = u.id) AS sweetword_count,
+                (SELECT COUNT(*) FROM security_events e WHERE e.user_id = u.id AND e.event_type = 'BREACH_DETECTED') AS breach_count
+            FROM users u
+            ORDER BY u.created_at DESC
             """
         ).fetchall()
 
     return {
         "users": [
             {
-                **dict(r),
+                "id": r["id"],
+                "username": r["username"],
                 "is_banned": bool(r["is_banned"]),
+                "created_at": format_timestamp(r["created_at"]),
+                "sweetword_count": int(r["sweetword_count"]),
+                "protection_initialized": int(r["sweetword_count"]) == 20,
+                "breach_count": int(r["breach_count"]),
             }
             for r in rows
         ]
@@ -694,33 +696,30 @@ def admin_users(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
 
 @app.post("/api/admin/users/{user_id}/ban")
 def admin_ban_user(
-    user_id: int,
+    user_id: str,
     body: BanUserRequest,
     request: Request,
     _: dict[str, Any] = Depends(require_admin),
 ) -> dict[str, Any]:
     with get_auth_conn() as auth:
         user = auth.execute(
-            f"SELECT id, username, is_banned FROM {T_USERS} WHERE id = ?",
+            "SELECT id, username, is_banned FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
-        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_TRUE} WHERE id = ?", (user_id,))
         auth.execute(
-            f"""
-            INSERT INTO {T_BANS} (username, ip_address, reason, banned_at, active)
-            VALUES (?, ?, ?, ?, {BOOL_TRUE})
-            """,
-            (user["username"], body.ip_address, body.reason, utc_now_iso()),
+            f"UPDATE users SET is_banned = {AUTH_BOOL_TRUE} WHERE id = ?",
+            (user_id,),
         )
         log_security_event(
             auth,
+            event_type="ACCOUNT_BANNED",
             username=user["username"],
-            ip_address=body.ip_address or get_client_ip(request),
-            event_type="USER_BANNED",
-            severity="WARNING",
+            user_id=user["id"],
+            ip_address=get_client_ip(request),
+            user_agent=get_user_agent(request),
             details=body.reason,
         )
         auth.commit()
@@ -730,192 +729,34 @@ def admin_ban_user(
 
 @app.post("/api/admin/users/{user_id}/unban")
 def admin_unban_user(
-    user_id: int,
+    user_id: str,
     request: Request,
     _: dict[str, Any] = Depends(require_admin),
 ) -> dict[str, Any]:
     with get_auth_conn() as auth:
         user = auth.execute(
-            f"SELECT id, username FROM {T_USERS} WHERE id = ?",
+            "SELECT id, username FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
-        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_FALSE} WHERE id = ?", (user_id,))
         auth.execute(
-            f"UPDATE {T_BANS} SET active = {BOOL_FALSE} WHERE LOWER(username) = LOWER(?) AND active = {BOOL_TRUE}",
-            (user["username"],),
+            f"UPDATE users SET is_banned = {AUTH_BOOL_FALSE} WHERE id = ?",
+            (user_id,),
         )
         log_security_event(
             auth,
+            event_type="ACCOUNT_UNBANNED",
             username=user["username"],
+            user_id=user["id"],
             ip_address=get_client_ip(request),
-            event_type="USER_UNBANNED",
-            severity="INFO",
+            user_agent=get_user_agent(request),
             details="Account unbanned by security administrator",
         )
         auth.commit()
 
     return {"message": f'User "{user["username"]}" has been unbanned.'}
-
-
-@app.get("/api/admin/bans")
-def admin_bans(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
-    with get_auth_conn() as auth:
-        rows = auth.execute(
-            f"""
-            SELECT id, username, ip_address, reason, banned_at, active
-            FROM {T_BANS}
-            WHERE active = {BOOL_TRUE}
-            ORDER BY id DESC
-            """
-        ).fetchall()
-
-    return {
-        "bans": [
-            {
-                **dict(r),
-                "active": bool(r["active"]),
-            }
-            for r in rows
-        ]
-    }
-
-
-@app.post("/api/admin/bans/{ban_id}/unban")
-def admin_unban_entry(
-    ban_id: int,
-    request: Request,
-    _: dict[str, Any] = Depends(require_admin),
-) -> dict[str, Any]:
-    with get_auth_conn() as auth:
-        ban = auth.execute(
-            f"SELECT id, username, ip_address FROM {T_BANS} WHERE id = ?",
-            (ban_id,),
-        ).fetchone()
-        if not ban:
-            raise HTTPException(status_code=404, detail="Ban record not found")
-
-        auth.execute(f"UPDATE {T_BANS} SET active = {BOOL_FALSE} WHERE id = ?", (ban_id,))
-
-        if ban["username"]:
-            remaining = int(
-                auth.execute(
-                    f"SELECT COUNT(*) AS c FROM {T_BANS} WHERE LOWER(username) = LOWER(?) AND active = {BOOL_TRUE}",
-                    (ban["username"],),
-                ).fetchone()["c"]
-            )
-            if remaining == 0:
-                auth.execute(
-                    f"UPDATE {T_USERS} SET is_banned = {BOOL_FALSE} WHERE LOWER(username) = LOWER(?)",
-                    (ban["username"],),
-                )
-
-        log_security_event(
-            auth,
-            username=ban["username"] or "IP-Block",
-            ip_address=ban["ip_address"] or get_client_ip(request),
-            event_type="USER_UNBANNED",
-            severity="INFO",
-            details=f"Ban #{ban_id} lifted by security administrator",
-        )
-        auth.commit()
-
-    return {"message": "Ban record lifted."}
-
-
-@app.post("/api/admin/simulate/generate")
-def admin_simulate_generate(
-    body: SimulateGenerateRequest,
-    _: dict[str, Any] = Depends(require_admin),
-) -> dict[str, Any]:
-    model_type = "RNN" if body.model_type.upper() == "RNN" else "LSTM"
-    t0 = time.perf_counter()
-    honeywords = generate_real_honeywords(body.password, 19, model_type.lower())
-    elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
-
-    sweetwords = [body.password, *honeywords[:19]]
-    secrets.SystemRandom().shuffle(sweetwords)
-    sugarword_index = sweetwords.index(body.password)
-
-    return {
-        "model_type": model_type,
-        "engine_mode": ENGINE_MODE,
-        "device": _TRAINING_METRICS["device"],
-        "latency_ms": elapsed_ms,
-        "sugarword_index": sugarword_index,
-        "sweetwords": [
-            {
-                "index": idx,
-                "value": sw,
-                "is_sugarword": idx == sugarword_index,
-            }
-            for idx, sw in enumerate(sweetwords)
-        ],
-    }
-
-
-@app.post("/api/admin/simulate/breach")
-def admin_simulate_breach(
-    body: SimulateBreachRequest,
-    _: dict[str, Any] = Depends(require_admin),
-) -> dict[str, Any]:
-    username = body.username.strip()
-    attacker_ip = body.ip_address.strip() or "185.220.101.99"
-
-    with get_auth_conn() as auth:
-        user = auth.execute(
-            f"SELECT id, username, model_type FROM {T_USERS} WHERE LOWER(username) = LOWER(?)",
-            (username,),
-        ).fetchone()
-        if not user:
-            raise HTTPException(status_code=404, detail=f'User "{username}" not found')
-
-        sugarword_index = get_sugarword_index(int(user["id"]))
-        if sugarword_index is None:
-            raise HTTPException(status_code=500, detail="Honeychecker record missing for user")
-
-        decoy_indices = [i for i in range(20) if i != sugarword_index]
-        matched_index = secrets.choice(decoy_indices)
-
-        breach_msg = (
-            f'Breach detected: user "{user["username"]}" triggered a honeyword '
-            f"(index #{matched_index}) — Auto-Banned"
-        )
-        log_security_event(
-            auth,
-            username=user["username"],
-            ip_address=attacker_ip,
-            event_type="HONEYWORD_BREACH",
-            severity="CRITICAL",
-            details=breach_msg,
-        )
-        auth.execute(f"UPDATE {T_USERS} SET is_banned = {BOOL_TRUE} WHERE id = ?", (user["id"],))
-        auth.execute(
-            f"""
-            INSERT INTO {T_BANS} (username, ip_address, reason, banned_at, active)
-            VALUES (?, ?, ?, ?, {BOOL_TRUE})
-            """,
-            (
-                user["username"],
-                attacker_ip,
-                f"Simulated honeyword breach (index #{matched_index}) — Auto-Banned",
-                utc_now_iso(),
-            ),
-        )
-        auth.commit()
-
-    return {
-        "status": "CRITICAL_BREACH_DETECTED",
-        "username": user["username"],
-        "ip_address": attacker_ip,
-        "matched_index": matched_index,
-        "sugarword_index": sugarword_index,
-        "attacker_response": "Invalid credentials",
-        "auto_banned": True,
-        "message": breach_msg,
-    }
 
 
 if __name__ == "__main__":
