@@ -334,10 +334,10 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       <button
         type="button"
         onClick={() => setLang('en')}
-        className={`cursor-pointer rounded-[6px] px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+        className={`cursor-pointer rounded-[6px] px-2.5 py-1.5 font-mono text-[clamp(0.75rem,0.7vw,0.88rem)] font-semibold transition-colors ${
           lang === 'en'
-            ? 'bg-white/[0.12] text-white'
-            : 'text-slate-400 hover:text-slate-200'
+            ? 'bg-white/[0.15] text-white'
+            : 'text-slate-300 hover:text-white'
         }`}
       >
         EN
@@ -345,10 +345,10 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       <button
         type="button"
         onClick={() => setLang('ar')}
-        className={`cursor-pointer rounded-[6px] px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+        className={`cursor-pointer rounded-[6px] px-2.5 py-1.5 font-mono text-[clamp(0.75rem,0.7vw,0.88rem)] font-semibold transition-colors ${
           lang === 'ar'
-            ? 'bg-white/[0.12] text-white'
-            : 'text-slate-400 hover:text-slate-200'
+            ? 'bg-white/[0.15] text-white'
+            : 'text-slate-300 hover:text-white'
         }`}
       >
         AR

@@ -31,12 +31,13 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
 
   const chart = useMemo(() => {
     const { width, height } = size;
-    const padLeft = 30;
+    const padLeft = 32;
     const padRight = 14;
     const padTop = 10;
     const padBottom = 22;
     const plotW = Math.max(80, width - padLeft - padRight);
     const plotH = Math.max(52, height - padTop - padBottom);
+    const baseY = padTop + plotH;
 
     const safeData =
       data.length > 0
@@ -60,18 +61,21 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
 
     const yAt = (v: number) => padTop + plotH - (v / niceMax) * plotH;
 
-    const toPath = (values: number[]) =>
+    const toLine = (values: number[]) =>
       values
         .map((v, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(v).toFixed(1)}`)
         .join(' ');
 
-    const loginLine = toPath(safeData.map(d => d.logins));
-    const regLine = toPath(safeData.map(d => d.registrations));
-    const breachLine = toPath(safeData.map(d => d.breaches));
+    const toArea = (line: string) =>
+      `${line} L ${xAt(safeData.length - 1).toFixed(1)} ${baseY.toFixed(1)} L ${xAt(0).toFixed(1)} ${baseY.toFixed(1)} Z`;
 
-    const loginArea = `${loginLine} L ${xAt(safeData.length - 1).toFixed(1)} ${(
-      padTop + plotH
-    ).toFixed(1)} L ${xAt(0).toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+    const loginLine = toLine(safeData.map(d => d.logins));
+    const regLine = toLine(safeData.map(d => d.registrations));
+    const breachLine = toLine(safeData.map(d => d.breaches));
+
+    const loginArea = toArea(loginLine);
+    const regArea = toArea(regLine);
+    const breachArea = toArea(breachLine);
 
     const pts = safeData.map((d, i) => ({
       x: xAt(i),
@@ -106,7 +110,9 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
       loginLine,
       loginArea,
       regLine,
+      regArea,
       breachLine,
+      breachArea,
       defaultActive,
     };
   }, [data, size]);
@@ -128,29 +134,41 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
           onMouseLeave={() => setHoveredIndex(null)}
         >
           <defs>
+            {/* Registrations — Ice Cyan (#38BDF8) */}
+            <linearGradient id="regStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#0EA5E9" />
+              <stop offset="100%" stopColor="#38BDF8" />
+            </linearGradient>
+            <linearGradient id="regFill" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.22" />
+              <stop offset="75%" stopColor="#38BDF8" stopOpacity="0.04" />
+              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+            </linearGradient>
+
+            {/* Successful Logins — Emerald (#10B981) */}
             <linearGradient id="loginStroke" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#10B981" />
               <stop offset="100%" stopColor="#34D399" />
             </linearGradient>
-
             <linearGradient id="loginFill" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#10B981" stopOpacity="0.16" />
-              <stop offset="75%" stopColor="#10B981" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="#10B981" stopOpacity="0.22" />
+              <stop offset="75%" stopColor="#10B981" stopOpacity="0.04" />
               <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
             </linearGradient>
 
-            <linearGradient id="regStroke" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#8B5CF6" />
-              <stop offset="100%" stopColor="#A78BFA" />
-            </linearGradient>
-
+            {/* Detected Breaches — Rose Red (#F43F5E) */}
             <linearGradient id="breachStroke" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#EF4444" />
-              <stop offset="100%" stopColor="#F87171" />
+              <stop offset="0%" stopColor="#E11D48" />
+              <stop offset="100%" stopColor="#F43F5E" />
+            </linearGradient>
+            <linearGradient id="breachFill" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.22" />
+              <stop offset="75%" stopColor="#F43F5E" stopOpacity="0.04" />
+              <stop offset="100%" stopColor="#F43F5E" stopOpacity="0" />
             </linearGradient>
 
             <filter id="lineGlow" x="-20%" y="-40%" width="140%" height="180%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -158,6 +176,7 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             </filter>
           </defs>
 
+          {/* Subtle projector-readable horizontal gridlines & Y-axis ticks */}
           {chart.ticks.map(tick => {
             const y = chart.yAt(tick);
             return (
@@ -167,15 +186,15 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
                   y1={y}
                   x2={chart.width - chart.padRight}
                   y2={y}
-                  stroke="rgba(255,255,255,0.06)"
+                  stroke="rgba(255,255,255,0.08)"
                   strokeWidth="1"
                 />
                 <text
                   x={chart.padLeft - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#64748B"
-                  fontSize="10.5"
+                  fill="rgba(226, 232, 248, 0.72)"
+                  fontSize="11"
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
                   {tick}
@@ -184,13 +203,18 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             );
           })}
 
+          {/* Translucent vertical Area Gradient Fills beneath each curve */}
           <path d={chart.loginArea} fill="url(#loginFill)" />
+          <path d={chart.regArea} fill="url(#regFill)" />
+          <path d={chart.breachArea} fill="url(#breachFill)" />
+
+          {/* Successful Logins line (Emerald) */}
           <path
             d={chart.loginLine}
             fill="none"
             stroke="#10B981"
             strokeWidth="3.2"
-            strokeOpacity="0.28"
+            strokeOpacity="0.30"
             strokeLinejoin="round"
             strokeLinecap="round"
             filter="url(#lineGlow)"
@@ -199,25 +223,36 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             d={chart.loginLine}
             fill="none"
             stroke="url(#loginStroke)"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+
+          {/* Registrations line (Ice Cyan) */}
+          <path
+            d={chart.regLine}
+            fill="none"
+            stroke="#38BDF8"
+            strokeWidth="3"
+            strokeOpacity="0.28"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            filter="url(#lineGlow)"
+          />
+          <path
+            d={chart.regLine}
+            fill="none"
+            stroke="url(#regStroke)"
             strokeWidth="2.1"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
 
-          <path
-            d={chart.regLine}
-            fill="none"
-            stroke="url(#regStroke)"
-            strokeWidth="1.9"
-            strokeDasharray="4 3"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-
+          {/* Detected Breaches line (Rose Red) */}
           <path
             d={chart.breachLine}
             fill="none"
-            stroke="#EF4444"
+            stroke="#F43F5E"
             strokeWidth="3.2"
             strokeOpacity="0.34"
             strokeLinejoin="round"
@@ -228,7 +263,7 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
             d={chart.breachLine}
             fill="none"
             stroke="url(#breachStroke)"
-            strokeWidth="2.1"
+            strokeWidth="2.2"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -240,9 +275,9 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
                   key={`breach-dot-${i}`}
                   cx={p.x}
                   cy={p.yBreach}
-                  r="3.5"
-                  fill="#EF4444"
-                  stroke="#0D0F17"
+                  r="3.8"
+                  fill="#F43F5E"
+                  stroke="#0A0C16"
                   strokeWidth="1.5"
                 />
               )
@@ -255,13 +290,13 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
                 y1={chart.padTop}
                 x2={activePt.x}
                 y2={chart.padTop + chart.plotH}
-                stroke="rgba(255,255,255,0.1)"
+                stroke="rgba(186, 230, 253, 0.22)"
                 strokeWidth="1"
                 strokeDasharray="2 3"
               />
-              <circle cx={activePt.x} cy={activePt.yLogin} r="4" fill="#34D399" stroke="#0D0F17" strokeWidth="1.5" />
-              <circle cx={activePt.x} cy={activePt.yReg} r="3.5" fill="#A78BFA" stroke="#0D0F17" strokeWidth="1.5" />
-              <circle cx={activePt.x} cy={activePt.yBreach} r="4" fill="#F87171" stroke="#0D0F17" strokeWidth="1.5" />
+              <circle cx={activePt.x} cy={activePt.yLogin} r="4.2" fill="#10B981" stroke="#0A0C16" strokeWidth="1.5" />
+              <circle cx={activePt.x} cy={activePt.yReg} r="4.2" fill="#38BDF8" stroke="#0A0C16" strokeWidth="1.5" />
+              <circle cx={activePt.x} cy={activePt.yBreach} r="4.2" fill="#F43F5E" stroke="#0A0C16" strokeWidth="1.5" />
             </>
           )}
 
@@ -271,8 +306,9 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
               x={p.x}
               y={chart.height - 4}
               textAnchor="middle"
-              fill={i === activeIndex ? '#E2E8F0' : '#64748B'}
-              fontSize="10.5"
+              fill={i === activeIndex ? '#FFFFFF' : 'rgba(226, 232, 248, 0.72)'}
+              fontSize="11"
+              fontWeight={i === activeIndex ? '600' : '400'}
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >
               {displayLabel(p.datum.label)}
@@ -298,46 +334,46 @@ export function GlowLineChart({ data }: GlowLineChartProps) {
       </div>
 
       {activePt && (
-        <div className="fluid-caption tabular mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-slate-400">
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+        <div className="fluid-caption tabular mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-2 text-[rgba(226,232,248,0.78)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
+              <span className="h-2 w-2 rounded-full bg-[#38BDF8]" />
               <span>
                 {t.chartRegistrations}{' '}
-                <strong dir="ltr" className="inline-block font-medium text-slate-100">
+                <strong dir="ltr" className="inline-block font-semibold text-white">
                   {activePt.datum.registrations}
                 </strong>
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span className="h-2 w-2 rounded-full bg-[#10B981]" />
               <span>
                 {t.chartLogins}{' '}
-                <strong dir="ltr" className="inline-block font-medium text-slate-100">
+                <strong dir="ltr" className="inline-block font-semibold text-white">
                   {activePt.datum.logins}
                 </strong>
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+              <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
               <span>
                 {t.chartFailed}{' '}
-                <strong dir="ltr" className="inline-block font-medium text-slate-100">
+                <strong dir="ltr" className="inline-block font-semibold text-white">
                   {activePt.datum.failed}
                 </strong>
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+              <span className="h-2 w-2 rounded-full bg-[#F43F5E]" />
               <span>
                 {t.chartBreaches}{' '}
-                <strong dir="ltr" className="inline-block font-medium text-slate-100">
+                <strong dir="ltr" className="inline-block font-semibold text-white">
                   {activePt.datum.breaches}
                 </strong>
               </span>
             </span>
           </div>
-          <span className="text-slate-400">{displayLabel(activePt.datum.label)}</span>
+          <span className="font-medium text-white">{displayLabel(activePt.datum.label)}</span>
         </div>
       )}
     </div>

@@ -150,40 +150,53 @@ export function DashboardPage() {
   const kpis = overview?.kpis;
   const breachAlerts = overview?.breach_alerts ?? [];
 
+  const breachCount = kpis?.detected_breaches ?? 0;
+  const bannedCount = kpis?.banned_accounts ?? 0;
+
   const topKpis = [
     {
       label: t.kpiTotalUsers,
       value: kpis?.total_users ?? 0,
       icon: Users,
-      accent: 'text-slate-200',
+      cardClass: 'kpi-cyan',
+      iconClass: 'kpi-icon-cyan text-sky-400',
+      valueClass: '',
       spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
     {
       label: t.kpiRegistrations,
       value: kpis?.total_registrations ?? 0,
       icon: UserPlus,
-      accent: 'text-violet-300',
+      cardClass: 'kpi-violet',
+      iconClass: 'kpi-icon-violet text-purple-400',
+      valueClass: '',
       spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
     {
       label: t.kpiSuccessfulLogins,
       value: kpis?.successful_logins ?? 0,
       icon: LogIn,
-      accent: 'text-emerald-300',
+      cardClass: 'kpi-emerald',
+      iconClass: 'kpi-icon-emerald text-emerald-400',
+      valueClass: '',
       spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
     {
       label: t.kpiDetectedBreaches,
-      value: kpis?.detected_breaches ?? 0,
+      value: breachCount,
       icon: ShieldAlert,
-      accent: (kpis?.detected_breaches ?? 0) > 0 ? 'text-red-400' : 'text-slate-200',
+      cardClass: breachCount > 0 ? 'kpi-rose kpi-rose-active' : 'kpi-rose',
+      iconClass: 'kpi-icon-rose text-rose-400',
+      valueClass: breachCount > 0 ? 'kpi-value-rose' : '',
       spanClass: 'col-span-1 md:col-span-3 lg:col-span-1',
     },
     {
       label: t.kpiBannedAccounts,
-      value: kpis?.banned_accounts ?? 0,
+      value: bannedCount,
       icon: Ban,
-      accent: (kpis?.banned_accounts ?? 0) > 0 ? 'text-red-400' : 'text-slate-200',
+      cardClass: bannedCount > 0 ? 'kpi-amber kpi-amber-active' : 'kpi-amber',
+      iconClass: 'kpi-icon-amber text-amber-400',
+      valueClass: bannedCount > 0 ? 'kpi-value-amber' : '',
       spanClass: 'col-span-2 md:col-span-3 lg:col-span-1',
     },
   ];
@@ -247,17 +260,15 @@ export function DashboardPage() {
             return (
               <div
                 key={item.label}
-                className={`bento-card dashboard-kpi-card flex items-center justify-between gap-2.5 ${item.spanClass}`}
+                className={`bento-card dashboard-kpi-card flex items-center justify-between gap-2.5 ${item.cardClass} ${item.spanClass}`}
               >
                 <div className="min-w-0">
                   <p className="fluid-caption truncate font-medium text-[#94A3B8]">{item.label}</p>
-                  <p dir="ltr" className="fluid-kpi mt-1 font-semibold text-[#F8FAFC]">
+                  <p dir="ltr" className={`fluid-kpi mt-1 font-semibold text-[#F8FAFC] ${item.valueClass}`}>
                     {item.value.toLocaleString('en-US')}
                   </p>
                 </div>
-                <span
-                  className={`bento-icon-pill ${item.accent}`}
-                >
+                <span className={`bento-icon-pill ${item.iconClass}`}>
                   <Icon className="h-[17px] w-[17px]" />
                 </span>
               </div>
@@ -340,17 +351,25 @@ export function DashboardPage() {
                   return (
                     <div
                       key={alert.id}
-                      className="glass-alert-item rounded-xl border border-red-500/20 bg-[rgba(18,21,32,0.95)] px-3 py-2 transition-colors hover:border-red-500/35"
+                      className={`glass-alert-item rounded-xl border px-3 py-2 transition-colors ${
+                        alert.account_is_banned
+                          ? 'glass-alert-banned border-rose-500/20 bg-[rgba(18,21,32,0.95)] hover:border-rose-500/35'
+                          : 'glass-alert-unbanned border-emerald-500/20 bg-[rgba(18,21,32,0.95)] hover:border-emerald-500/35'
+                      }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+                          <span
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                              alert.account_is_banned ? 'bg-[#F43F5E]' : 'bg-[#10B981]'
+                            }`}
+                          />
                           <span dir="ltr" className="fluid-caption font-semibold text-white">
                             {alert.username}
                           </span>
                           <span
                             dir="ltr"
-                            className="fluid-badge tabular rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-slate-300"
+                            className="glass-ip-pill fluid-badge tabular rounded-md border border-sky-400/20 bg-white/[0.04] px-1.5 py-0.5 font-mono text-sky-200"
                           >
                             {alert.ip_address}
                           </span>
