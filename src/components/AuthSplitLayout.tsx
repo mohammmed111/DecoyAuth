@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Radar } from 'lucide-react';
-import { DecoyAuthBrand } from '@/components/DecoyAuthLogo';
+import { DecoyAuthBrand, SiteLogoMark } from '@/components/DecoyAuthLogo';
 import { LanguageToggle, useLanguage } from '@/i18n';
 
 interface AuthSplitLayoutProps {
@@ -44,8 +43,8 @@ export function AuthSplitLayout({ children, footer }: AuthSplitLayoutProps) {
             </div>
 
             <div className="relative z-10 mt-5 hidden flex-col items-center text-center md:my-0 md:flex">
-              <div className="glass-emblem relative flex h-[52px] w-[52px] items-center justify-center rounded-full border border-white/[0.14] bg-[#141724]/92 text-[#F8FAFC]">
-                <Radar className="h-[22px] w-[22px]" />
+              <div className="glass-emblem relative flex h-16 w-16 items-center justify-center rounded-2xl border border-white/[0.14] bg-[#141724]/92 p-2">
+                <SiteLogoMark className="h-full w-full" />
               </div>
 
               <h2 className="fluid-section-title mt-3.5 font-semibold text-[#F8FAFC]">

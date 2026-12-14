@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, User, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Lock, User } from 'lucide-react';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
+import { SiteLogoMark } from '@/components/DecoyAuthLogo';
 import { useLanguage } from '@/i18n';
 import { ApiError, registerUser } from '@/lib/api';
 
@@ -66,8 +67,8 @@ export function RegisterPage() {
     <AuthBackdrop variant="auth">
       <div className="auth-card auth-card-pad">
         <div className="mb-6">
-          <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#F8FAFC]">
-            <UserPlus className="h-[18px] w-[18px]" />
+          <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.12] bg-white/[0.04] p-1.5">
+            <SiteLogoMark className="h-full w-full" />
           </div>
           <h1 className="auth-heading font-semibold text-[#F8FAFC]">{t.createAccountTitle}</h1>
           <p className="auth-body mt-1.5 text-[#94A3B8]">{t.createAccountSubtitle}</p>

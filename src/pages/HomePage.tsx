@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, User } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
+import { SiteLogoMark } from '@/components/DecoyAuthLogo';
 import { useLanguage } from '@/i18n';
 import { fetchCurrentUser, tokenStore, type AuthUser } from '@/lib/api';
 
@@ -73,8 +74,8 @@ export function HomePage() {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#F8FAFC]">
-                  <User className="h-5 w-5" />
+                <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/[0.12] bg-white/[0.04] p-1.5">
+                  <SiteLogoMark className="h-full w-full" />
                 </div>
                 <div>
                   <h1 className="auth-heading font-semibold text-[#F8FAFC]">
