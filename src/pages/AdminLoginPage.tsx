@@ -73,7 +73,7 @@ export function AdminLoginPage() {
       {error && (
         <div
           role="alert"
-          className="fluid-caption mb-5 flex items-start gap-2.5 rounded-[10px] border border-red-400/25 bg-red-500/[0.07] px-3.5 py-2.5 text-slate-100"
+          className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-red-400/25 bg-red-500/[0.07] px-3.5 py-2.5 text-slate-100"
         >
           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
           <span>{error}</span>
@@ -89,13 +89,17 @@ export function AdminLoginPage() {
             {t.username}
           </label>
           <div className="relative">
-            <User className="pointer-events-none absolute top-1/2 start-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <User
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
             <input
               id="admin-user"
               type="text"
               dir="ltr"
               autoComplete="username"
               aria-invalid={Boolean(usernameError)}
+              aria-describedby={usernameError ? 'admin-user-error' : undefined}
               value={username}
               onChange={e => {
                 setUsername(e.target.value);
@@ -109,7 +113,11 @@ export function AdminLoginPage() {
               required
             />
           </div>
-          {usernameError && <p className="fluid-caption mt-1.5 text-red-400">{usernameError}</p>}
+          {usernameError && (
+            <p id="admin-user-error" className="fluid-caption mt-1.5 text-red-400">
+              {usernameError}
+            </p>
+          )}
         </div>
 
         <div>
@@ -120,12 +128,16 @@ export function AdminLoginPage() {
             {t.password}
           </label>
           <div className="relative">
-            <Lock className="pointer-events-none absolute top-1/2 start-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Lock
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
+            />
             <input
               id="admin-pass"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               aria-invalid={Boolean(passwordError)}
+              aria-describedby={passwordError ? 'admin-pass-error' : undefined}
               value={password}
               onChange={e => {
                 setPassword(e.target.value);
@@ -133,7 +145,7 @@ export function AdminLoginPage() {
               }}
               onBlur={() => setTouched(prev => ({ ...prev, password: true }))}
               placeholder={t.passwordPlaceholder}
-              className={`glass-input auth-input py-2.5 ps-10 pe-10 ${
+              className={`glass-input auth-input py-2.5 ps-10 pe-11 ${
                 passwordError ? 'glass-input-error' : ''
               }`}
               required
@@ -142,17 +154,22 @@ export function AdminLoginPage() {
               type="button"
               onClick={() => setShowPassword(v => !v)}
               aria-label={showPassword ? t.hidePassword : t.showPassword}
-              className="absolute top-1/2 end-3 -translate-y-1/2 cursor-pointer text-slate-500 transition-colors hover:text-slate-200"
+              className="absolute top-1/2 end-1.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:text-slate-100"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          {passwordError && <p className="fluid-caption mt-1.5 text-red-400">{passwordError}</p>}
+          {passwordError && (
+            <p id="admin-pass-error" className="fluid-caption mt-1.5 text-red-400">
+              {passwordError}
+            </p>
+          )}
         </div>
 
         <button
           type="submit"
           disabled={submitting}
+          aria-busy={submitting}
           className="auth-primary-btn mt-2 inline-flex w-full cursor-pointer items-center justify-center px-4"
         >
           {submitting ? t.signingIn : t.continueToConsole}

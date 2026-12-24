@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 export type Language = 'en' | 'ar';
 
-const LANG_STORAGE_KEY = 'decoyauth_lang';
+const LANG_STORAGE_KEY = 'portal_lang';
+const LEGACY_LANG_STORAGE_KEY = 'decoyauth_lang';
 
 const translations = {
   en: {
@@ -120,6 +121,13 @@ const translations = {
     // Actions & Empty states
     actionBan: 'Ban User',
     actionUnban: 'Unban User',
+    actionConfirmBan: 'Confirm Ban?',
+    actionConfirmUnban: 'Confirm Unban?',
+    actionBannedDone: 'Banned',
+    actionUnbannedDone: 'Unbanned',
+    loadingTelemetry: 'Loading telemetry...',
+    noAnalyticsYet: 'No activity recorded in this period.',
+    tabsAriaLabel: 'Administrative log sections',
     noBreachLogs: 'No honeyword breach attempts recorded.',
     noLoginLogs: 'No login attempts recorded.',
     noRegistrationLogs: 'No account registrations recorded.',
@@ -247,6 +255,13 @@ const translations = {
     // Actions & Empty states
     actionBan: 'حظر المستخدم',
     actionUnban: 'إلغاء الحظر',
+    actionConfirmBan: 'تأكيد الحظر؟',
+    actionConfirmUnban: 'تأكيد فك الحظر؟',
+    actionBannedDone: 'تم الحظر',
+    actionUnbannedDone: 'تم فك الحظر',
+    loadingTelemetry: 'جارٍ تحميل البيانات...',
+    noAnalyticsYet: 'لا يوجد نشاط مسجل خلال هذه الفترة.',
+    tabsAriaLabel: 'أقسام السجلات الإدارية',
     noBreachLogs: 'لا توجد محاولات اختراق مسجلة.',
     noLoginLogs: 'لا توجد محاولات تسجيل دخول مسجلة.',
     noRegistrationLogs: 'لا توجد عمليات تسجيل حسابات مسجلة.',
@@ -277,6 +292,12 @@ function readInitialLang(): Language {
   try {
     const stored = localStorage.getItem(LANG_STORAGE_KEY);
     if (stored === 'ar' || stored === 'en') return stored;
+    const legacy = localStorage.getItem(LEGACY_LANG_STORAGE_KEY);
+    if (legacy === 'ar' || legacy === 'en') {
+      localStorage.setItem(LANG_STORAGE_KEY, legacy);
+      localStorage.removeItem(LEGACY_LANG_STORAGE_KEY);
+      return legacy;
+    }
   } catch {
     // ignore storage failures
   }
@@ -333,8 +354,9 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
     >
       <button
         type="button"
+        aria-pressed={lang === 'en'}
         onClick={() => setLang('en')}
-        className={`cursor-pointer rounded-[6px] px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+        className={`inline-flex min-h-[30px] min-w-[32px] cursor-pointer items-center justify-center rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors sm:min-h-[28px] ${
           lang === 'en'
             ? 'bg-white/[0.12] text-white'
             : 'text-slate-400 hover:text-slate-200'
@@ -344,8 +366,9 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       </button>
       <button
         type="button"
+        aria-pressed={lang === 'ar'}
         onClick={() => setLang('ar')}
-        className={`cursor-pointer rounded-[6px] px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
+        className={`inline-flex min-h-[30px] min-w-[32px] cursor-pointer items-center justify-center rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors sm:min-h-[28px] ${
           lang === 'ar'
             ? 'bg-white/[0.12] text-white'
             : 'text-slate-400 hover:text-slate-200'

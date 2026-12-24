@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 const GLYPHS = ' .:=+xX0S8#@';
 const CELL_W = 16;
 const CELL_H = 26;
+const TARGET_FRAME_MS = 1000 / 24;
 
 export function GlobalBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -13,6 +14,10 @@ export function GlobalBackground() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let prefersReduced = motionQuery?.matches ?? false;
+    const isAppleGlass = document.documentElement.dataset.glass === 'apple';
+
     let raf = 0;
     let width = 0;
     let height = 0;
@@ -21,6 +26,49 @@ export function GlobalBackground() {
     let rows = 0;
     let gradient: CanvasGradient | null = null;
     let startTime = performance.now();
+    let lastDrawTime = -TARGET_FRAME_MS;
+
+    const renderFrame = (t: number) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.font =
+        '400 13.5px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      if (gradient) {
+        ctx.fillStyle = gradient;
+      }
+
+      const maxIdx = GLYPHS.length - 1;
+      const offsetX = (width - cols * CELL_W) / 2 + CELL_W / 2;
+      const offsetY = (height - rows * CELL_H) / 2 + CELL_H / 2;
+
+      for (let r = 0; r < rows; r++) {
+        const y = offsetY + r * CELL_H;
+        const rowWave = Math.sin(r * 0.24 - t * 0.85);
+        for (let c = 0; c < cols; c++) {
+          const x = offsetX + c * CELL_W;
+          const wave1 = Math.sin(c * 0.19 + r * 0.14 - t * 1.15);
+          const wave2 = Math.cos(c * 0.11 - r * 0.17 + t * 0.75);
+          const shimmer = Math.sin((c * 1.7 + r * 2.3) * 0.35 + t * 1.6) * 0.16;
+          const intensity = 0.5 + 0.28 * wave1 + 0.18 * wave2 + 0.12 * rowWave + shimmer;
+          const clamped = Math.max(0, Math.min(1, intensity));
+          const idx = Math.round(clamped * maxIdx);
+          if (idx === 0) continue;
+
+          if (isAppleGlass) {
+            const crestBoost =
+              clamped > 0.55 ? Math.pow((clamped - 0.55) / 0.45, 1.35) * 0.15 : 0;
+            ctx.globalAlpha = 0.2 + clamped * 0.24 + crestBoost;
+          } else {
+            ctx.globalAlpha = 0.22 + clamped * 0.24;
+          }
+          ctx.fillText(GLYPHS[idx], x, y);
+        }
+      }
+      ctx.globalAlpha = 1;
+    };
 
     const resize = () => {
       width = Math.max(1, window.innerWidth);
@@ -41,75 +89,75 @@ export function GlobalBackground() {
       gradient.addColorStop(0.45, 'rgba(124, 58, 237, 0.68)');
       gradient.addColorStop(0.78, 'rgba(96, 165, 250, 0.46)');
       gradient.addColorStop(1, 'rgba(13, 15, 23, 0.08)');
+
+      if (prefersReduced) {
+        renderFrame(0);
+      }
     };
 
-    const draw = (now: number) => {
-      const t = (now - startTime) * 0.001;
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      ctx.font = '400 13.5px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'center';
-      if (gradient) {
-        ctx.fillStyle = gradient;
+    const tick = (now: number) => {
+      if (prefersReduced || document.hidden) {
+        raf = 0;
+        return;
       }
 
-      const maxIdx = GLYPHS.length - 1;
-      const offsetX = (width - cols * CELL_W) / 2 + CELL_W / 2;
-      const offsetY = (height - rows * CELL_H) / 2 + CELL_H / 2;
-      const isAppleGlass = document.documentElement.dataset.glass === 'apple';
-
-      for (let r = 0; r < rows; r++) {
-        const y = offsetY + r * CELL_H;
-        const rowWave = Math.sin(r * 0.24 - t * 0.85);
-        for (let c = 0; c < cols; c++) {
-          const x = offsetX + c * CELL_W;
-          // Smooth flowing diagonal wave + subtle harmonic ripple (matching Option 02 ASCII cadence)
-          const wave1 = Math.sin(c * 0.19 + r * 0.14 - t * 1.15);
-          const wave2 = Math.cos(c * 0.11 - r * 0.17 + t * 0.75);
-          const shimmer = Math.sin((c * 1.7 + r * 2.3) * 0.35 + t * 1.6) * 0.16;
-          const intensity = 0.5 + 0.28 * wave1 + 0.18 * wave2 + 0.12 * rowWave + shimmer;
-          const clamped = Math.max(0, Math.min(1, intensity));
-          const idx = Math.round(clamped * maxIdx);
-          if (idx === 0) continue;
-
-          if (isAppleGlass) {
-            const crestBoost =
-              clamped > 0.55 ? Math.pow((clamped - 0.55) / 0.45, 1.35) * 0.15 : 0;
-            ctx.globalAlpha = 0.2 + clamped * 0.24 + crestBoost;
-          } else {
-            ctx.globalAlpha = 0.22 + clamped * 0.24;
-          }
-          ctx.fillText(GLYPHS[idx], x, y);
-        }
+      if (now - lastDrawTime >= TARGET_FRAME_MS) {
+        lastDrawTime = now;
+        renderFrame((now - startTime) * 0.001);
       }
-      ctx.globalAlpha = 1;
 
-      raf = requestAnimationFrame(draw);
+      raf = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (prefersReduced || document.hidden) {
+        renderFrame(0);
+        return;
+      }
+      if (!raf) {
+        startTime = performance.now();
+        lastDrawTime = -TARGET_FRAME_MS;
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    const stopLoop = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
     };
 
     const onVisibility = () => {
       if (document.hidden) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      } else if (!raf) {
-        startTime = performance.now();
-        raf = requestAnimationFrame(draw);
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      prefersReduced = event.matches;
+      if (prefersReduced) {
+        stopLoop();
+        renderFrame(0);
+      } else {
+        startLoop();
       }
     };
 
     resize();
-    raf = requestAnimationFrame(draw);
+    startLoop();
 
     window.addEventListener('resize', resize, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
+    motionQuery?.addEventListener('change', onMotionChange);
 
     return () => {
-      cancelAnimationFrame(raf);
+      stopLoop();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
+      motionQuery?.removeEventListener('change', onMotionChange);
     };
   }, []);
 

@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, User } from 'lucide-react';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
-import { useLanguage } from '@/i18n';
+import { useLanguage, type Language } from '@/i18n';
 import { fetchCurrentUser, tokenStore, type AuthUser } from '@/lib/api';
 
 interface LocationState {
   user?: AuthUser;
 }
 
-function formatDate(iso: string) {
+function formatDate(iso: string, lang: Language) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', {
     year: 'numeric',
     month: 'short',
     day: '2-digit',
@@ -22,7 +22,7 @@ function formatDate(iso: string) {
 export function HomePage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const state = (location.state as LocationState | null) ?? null;
 
   const [user, setUser] = useState<AuthUser | null>(state?.user ?? null);
@@ -71,26 +71,19 @@ export function HomePage() {
           <div className="auth-body py-12 text-center text-slate-400">{t.verifyingSession}</div>
         ) : (
           <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#F8FAFC]">
-                  <User className="h-5 w-5" />
-                </div>
-                <div>
-                  <h1 className="auth-heading font-semibold text-[#F8FAFC]">
-                    {t.welcomePrefix}{' '}
-                    <span dir="ltr" className="inline-block">
-                      {user.username}
-                    </span>
-                  </h1>
-                  <p className="auth-body mt-0.5 text-[#94A3B8]">{t.homeSubtitle}</p>
-                </div>
+            <div className="flex items-center gap-3.5">
+              <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#F8FAFC]">
+                <User aria-hidden="true" className="h-5 w-5" />
               </div>
-
-              <span className="fluid-caption inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                {t.activeStatus}
-              </span>
+              <div className="min-w-0">
+                <h1 className="auth-heading font-semibold text-[#F8FAFC]">
+                  {t.welcomePrefix}{' '}
+                  <span dir="ltr" className="inline-block">
+                    {user.username}
+                  </span>
+                </h1>
+                <p className="auth-body mt-0.5 text-[#94A3B8]">{t.homeSubtitle}</p>
+              </div>
             </div>
 
             <div className="bento-inner grid grid-cols-1 gap-4 p-[clamp(1rem,2vw,1.5rem)] sm:grid-cols-3">
@@ -102,8 +95,8 @@ export function HomePage() {
               </div>
               <div>
                 <span className="fluid-caption block text-slate-400">{t.memberSince}</span>
-                <span dir="ltr" className="fluid-body tabular mt-1 inline-block font-mono text-slate-100">
-                  {formatDate(user.created_at)}
+                <span className="fluid-body tabular mt-1 inline-block font-mono text-slate-100">
+                  {formatDate(user.created_at, lang)}
                 </span>
               </div>
               <div>
@@ -121,7 +114,7 @@ export function HomePage() {
                 onClick={handleLogout}
                 className="auth-primary-btn inline-flex w-full cursor-pointer items-center justify-center gap-2 px-6 sm:w-auto"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
                 <span>{t.signOut}</span>
               </button>
             </div>

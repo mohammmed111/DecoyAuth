@@ -17,7 +17,7 @@ import {
 import { DecoyAuthBrand } from '@/components/DecoyAuthLogo';
 import { GlowLineChart } from '@/components/GlowLineChart';
 import { SecurityOperationsPanel } from '@/components/SecurityOperationsPanel';
-import { LanguageToggle, useLanguage, type TranslationDict } from '@/i18n';
+import { LanguageToggle, useLanguage, type Language, type TranslationDict } from '@/i18n';
 import {
   ApiError,
   fetchAdminEvents,
@@ -39,10 +39,10 @@ function formatRelativeTime(iso: string, nowMs: number, t: TranslationDict) {
   return t.daysAgo(Math.floor(hrs / 24));
 }
 
-function formatAlertTimestamp(iso: string) {
+function formatAlertTimestamp(iso: string, lang: Language) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString('en-US', {
+  return date.toLocaleString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', {
     month: 'short',
     day: '2-digit',
     hour: '2-digit',
@@ -147,6 +147,7 @@ export function DashboardPage() {
     return <Navigate to="/admin-login" replace />;
   }
 
+  const isInitialLoading = overview === null && !loadError;
   const kpis = overview?.kpis;
   const breachAlerts = overview?.breach_alerts ?? [];
 
@@ -191,8 +192,8 @@ export function DashboardPage() {
   return (
     <div className="dashboard-viewport text-[#F8FAFC]">
       <div className="dashboard-shell">
-        {/* 1. Top Adaptive Navbar (~7% viewport height on desktop) */}
-        <header className="dashboard-navbar flex w-full shrink-0 items-center justify-between gap-2 rounded-2xl border border-white/[0.09] border-t-white/[0.14] bg-[rgba(12,14,22,0.92)] shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-[20px]">
+        {/* 1. Top Adaptive Navbar */}
+        <header className="bento-card dashboard-navbar flex w-full shrink-0 items-center justify-between gap-2">
           <DecoyAuthBrand className="shrink-0" />
 
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -208,14 +209,18 @@ export function DashboardPage() {
               onClick={() => void loadAll(true)}
               title={t.refreshTelemetry}
               aria-label={t.refreshTelemetry}
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.085] bg-white/[0.03] text-slate-300 transition-colors hover:border-white/18 hover:text-white"
+              aria-busy={refreshing}
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.085] bg-white/[0.03] text-slate-300 transition-colors hover:border-white/18 hover:text-white sm:h-8 sm:w-8"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
+              />
             </button>
 
             <Link
               to="/login"
-              className="fluid-caption hidden shrink-0 rounded-lg border border-white/[0.085] bg-white/[0.03] px-2.5 py-1.5 font-medium whitespace-nowrap text-slate-300 transition-colors hover:border-white/18 hover:text-white sm:inline-flex"
+              className="fluid-caption hidden min-h-[32px] shrink-0 items-center rounded-lg border border-white/[0.085] bg-white/[0.03] px-2.5 py-1.5 font-medium whitespace-nowrap text-slate-300 transition-colors hover:border-white/18 hover:text-white sm:inline-flex"
             >
               {t.userLogin}
             </Link>
@@ -225,22 +230,25 @@ export function DashboardPage() {
               onClick={handleLogout}
               aria-label={t.logout}
               title={t.logout}
-              className="fluid-caption inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.05] px-2.5 py-1.5 font-medium whitespace-nowrap text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.1]"
+              className="fluid-caption inline-flex min-h-[36px] min-w-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.05] px-2.5 py-1.5 font-medium whitespace-nowrap text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.1] sm:min-h-[32px] sm:min-w-0"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut aria-hidden="true" className="h-3.5 w-3.5 rtl:-scale-x-100" />
               <span className="hidden sm:inline">{t.logout}</span>
             </button>
           </div>
         </header>
 
         {loadError && (
-          <div className="fluid-caption flex shrink-0 items-center gap-2 rounded-xl border border-red-400/25 bg-red-500/[0.08] px-4 py-2 text-slate-100">
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+          <div
+            role="alert"
+            className="fluid-caption flex shrink-0 items-center gap-2 rounded-xl border border-red-400/25 bg-red-500/[0.08] px-4 py-2 text-slate-100"
+          >
+            <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-red-400" />
             <span className="truncate">{loadError}</span>
           </div>
         )}
 
-        {/* 2. Top 5 KPI Cards Row (~14-15% height on desktop; 3+2 on tablet; 2+2+1 on mobile) */}
+        {/* 2. Top 5 KPI Cards Row */}
         <section aria-label="Key security metrics" className="dashboard-kpi-grid">
           {topKpis.map(item => {
             const Icon = item.icon;
@@ -251,13 +259,18 @@ export function DashboardPage() {
               >
                 <div className="min-w-0">
                   <p className="fluid-caption truncate font-medium text-[#94A3B8]">{item.label}</p>
-                  <p dir="ltr" className="fluid-kpi mt-1 font-semibold text-[#F8FAFC]">
-                    {item.value.toLocaleString('en-US')}
-                  </p>
+                  {isInitialLoading ? (
+                    <span
+                      aria-label={t.loadingTelemetry}
+                      className="mt-1.5 block h-7 w-12 animate-pulse rounded bg-white/[0.08] motion-reduce:animate-none"
+                    />
+                  ) : (
+                    <p dir="ltr" className="fluid-kpi mt-1 font-semibold text-[#F8FAFC]">
+                      {item.value.toLocaleString('en-US')}
+                    </p>
+                  )}
                 </div>
-                <span
-                  className={`bento-icon-pill ${item.accent}`}
-                >
+                <span aria-hidden="true" className={`bento-icon-pill ${item.accent}`}>
                   <Icon className="h-[17px] w-[17px]" />
                 </span>
               </div>
@@ -271,7 +284,7 @@ export function DashboardPage() {
           <section className="bento-card bento-card-aurora bento-card-pad-compact flex min-h-0 flex-col">
             <div className="flex shrink-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="bento-icon-pill">
+                <span aria-hidden="true" className="bento-icon-pill">
                   <Activity className="h-4 w-4 text-white" />
                 </span>
                 <div className="min-w-0">
@@ -286,7 +299,7 @@ export function DashboardPage() {
             </div>
 
             <div className="bento-inner mt-2.5 flex min-h-0 flex-1 flex-col p-[clamp(0.65rem,1vw,1rem)]">
-              <GlowLineChart data={overview?.analytics ?? []} />
+              <GlowLineChart data={overview?.analytics ?? []} loading={isInitialLoading} />
             </div>
           </section>
 
@@ -294,7 +307,7 @@ export function DashboardPage() {
           <section className="bento-card bento-card-pad-compact relative flex min-h-0 flex-col overflow-hidden">
             <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="bento-icon-pill">
+                <span aria-hidden="true" className="bento-icon-pill">
                   <Radar className="h-4 w-4 text-white" />
                 </span>
                 <div className="min-w-0">
@@ -310,24 +323,39 @@ export function DashboardPage() {
               <span
                 dir="ltr"
                 className={`glass-pill fluid-badge tabular inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono font-medium ${
-                  breachAlerts.length > 0
-                    ? 'glass-badge-red border-red-500/25 bg-red-500/12 text-red-300'
-                    : 'glass-badge-green border-emerald-500/25 bg-emerald-500/12 text-emerald-300'
+                  isInitialLoading
+                    ? 'border-white/[0.12] bg-white/[0.04] text-slate-300'
+                    : breachAlerts.length > 0
+                      ? 'glass-badge-red border-red-500/25 bg-red-500/12 text-red-300'
+                      : 'glass-badge-green border-emerald-500/25 bg-emerald-500/12 text-emerald-300'
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    breachAlerts.length > 0 ? 'bg-red-500' : 'bg-emerald-400'
+                    isInitialLoading
+                      ? 'bg-slate-400'
+                      : breachAlerts.length > 0
+                        ? 'bg-red-500'
+                        : 'bg-emerald-400'
                   }`}
                 />
-                {breachAlerts.length}
+                {isInitialLoading ? '—' : breachAlerts.length}
               </span>
             </div>
 
-            <div className="dashboard-alerts-scroll dark-scroll space-y-2 pe-0.5">
-              {breachAlerts.length === 0 ? (
+            <div
+              className={`dashboard-alerts-scroll dark-scroll space-y-2 pe-0.5 ${
+                breachAlerts.length > 2 ? 'scroll-fade-bottom pb-4' : ''
+              }`}
+            >
+              {isInitialLoading ? (
+                <div className="space-y-2" aria-busy="true" aria-label={t.loadingTelemetry}>
+                  <div className="bento-inner h-[76px] animate-pulse motion-reduce:animate-none" />
+                  <div className="bento-inner h-[76px] animate-pulse motion-reduce:animate-none" />
+                </div>
+              ) : breachAlerts.length === 0 ? (
                 <div className="bento-inner flex h-full min-h-[120px] flex-col items-center justify-center px-4 py-6 text-center">
-                  <ShieldCheck className="mb-2 h-6 w-6 text-emerald-400" />
+                  <ShieldCheck aria-hidden="true" className="mb-2 h-6 w-6 text-emerald-400" />
                   <p className="fluid-body font-medium text-slate-200">{t.noBreachesTitle}</p>
                   <p className="fluid-caption mt-1 max-w-[34ch] text-slate-400">
                     {t.noBreachesFallback}
@@ -337,6 +365,7 @@ export function DashboardPage() {
                 breachAlerts.map(alert => {
                   const msg =
                     lang === 'ar' ? t.breachAlertFormatted(alert.username) : alert.details;
+                  const formattedTs = formatAlertTimestamp(alert.created_at, lang);
                   return (
                     <div
                       key={alert.id}
@@ -368,15 +397,15 @@ export function DashboardPage() {
                         </div>
 
                         <span
-                          dir="ltr"
                           className="fluid-badge tabular font-mono text-slate-400"
-                          title={formatAlertTimestamp(alert.created_at)}
+                          title={formattedTs}
                         >
-                          {formatAlertTimestamp(alert.created_at)} ·{' '}
-                          {formatRelativeTime(alert.created_at, nowMs, t)}
+                          {formattedTs} · {formatRelativeTime(alert.created_at, nowMs, t)}
                         </span>
                       </div>
-                      <p className="fluid-caption mt-1 leading-snug text-slate-300">{msg}</p>
+                      <p dir="auto" className="fluid-caption mt-1 leading-snug text-slate-300">
+                        {msg}
+                      </p>
                     </div>
                   );
                 })
@@ -388,7 +417,7 @@ export function DashboardPage() {
         {/* 4. Bottom Section: Full-Width Tabbed Administrative Tables */}
         <section className="dashboard-bottom-section bento-card bento-card-pad-compact flex min-h-0 flex-col">
           <div className="mb-2.5 flex shrink-0 items-center gap-2.5">
-            <span className="bento-icon-pill">
+            <span aria-hidden="true" className="bento-icon-pill">
               <SlidersHorizontal className="h-4 w-4 text-white" />
             </span>
             <div className="min-w-0">
