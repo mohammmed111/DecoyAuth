@@ -5,7 +5,7 @@ Operates two completely isolated database connections linked solely by `user_id`
 inside FastAPI:
   1. Auth DB (`DATABASE_URL`, falling back locally to `auth_store.db`):
      - `users`: id (UUID TEXT PK), username (UNIQUE), is_banned, created_at
-     - `sweetwords`: 20 salted hashes per user (1 real + 19 LSTM honeywords, shuffled)
+     - `sweetwords`: 10 salted hashes per user (1 real + 9 LSTM honeywords, shuffled, indices 0..9)
      - `security_events`: REGISTER, LOGIN_SUCCESS, LOGIN_FAILED, BREACH_DETECTED,
        ACCOUNT_BANNED, ACCOUNT_UNBANNED
   2. Honeychecker DB (`HONEYCHECKER_DATABASE_URL`, falling back locally to `honeychecker_store.db`):
@@ -24,6 +24,9 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from security import hash_password
+
+HONEYWORD_COUNT = 9
+SWEETWORD_COUNT = 10  # 1 real password + 9 LSTM honeywords (indices 0..9)
 
 AUTH_DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 HONEYCHECKER_DATABASE_URL = os.environ.get("HONEYCHECKER_DATABASE_URL", "").strip()
@@ -387,15 +390,17 @@ def store_user_with_sweetwords(
     on_honeywords_generated: Callable[[str, list[str], int], None] | None = None,
 ) -> dict[str, Any]:
     """
-    Generate 19 LSTM honeywords, shuffle with the real password into 20 sweetwords
-    using secrets.SystemRandom(), and persist across Auth DB + Honeychecker DB with
-    atomic rollback on cross-database failure.
+    Generate 9 LSTM honeywords, shuffle with the real password into 10 sweetwords
+    (indices 0..9) using secrets.SystemRandom(), and persist across Auth DB +
+    Honeychecker DB with atomic rollback on cross-database failure.
     """
-    honeywords = generate_fn(real_password, 19)
-    if len(honeywords) < 19:
-        raise RuntimeError(f"Expected 19 honeywords from LSTM generator, received {len(honeywords)}.")
+    honeywords = generate_fn(real_password, HONEYWORD_COUNT)
+    if len(honeywords) < HONEYWORD_COUNT:
+        raise RuntimeError(
+            f"Expected {HONEYWORD_COUNT} honeywords from LSTM generator, received {len(honeywords)}."
+        )
 
-    generated_decoys = list(honeywords[:19])
+    generated_decoys = list(honeywords[:HONEYWORD_COUNT])
     sweetwords = [real_password, *generated_decoys]
     secrets.SystemRandom().shuffle(sweetwords)
     sugarword_index = sweetwords.index(real_password)
@@ -431,7 +436,7 @@ def store_user_with_sweetwords(
                 user_id=user_id,
                 ip_address=ip_address,
                 user_agent=user_agent,
-                details="Account registered and initialized with 20 LSTM sweetwords",
+                details=f"Account registered and initialized with {SWEETWORD_COUNT} LSTM sweetwords",
                 created_at=ts,
             )
 
@@ -495,6 +500,11 @@ def seed_demo_data_if_empty(generate_fn: Callable[[str, int], list[str]]) -> Non
             # Another concurrent cold start already seeded this user
             return
 
+    youssef_sugar = get_sugarword_index(user_ids["youssef"])
+    youssef_breach_idx = ((youssef_sugar if youssef_sugar is not None else 0) + 1) % SWEETWORD_COUNT
+    ahmed_sugar = get_sugarword_index(user_ids["ahmed"])
+    ahmed_breach_idx = ((ahmed_sugar if ahmed_sugar is not None else 0) + 2) % SWEETWORD_COUNT
+
     historical_events = [
         (138, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
         (134, "omar", "192.168.10.22", "LOGIN_SUCCESS", "Authenticated successfully"),
@@ -522,7 +532,7 @@ def seed_demo_data_if_empty(generate_fn: Callable[[str, int], list[str]]) -> Non
             "youssef",
             "185.220.101.77",
             "BREACH_DETECTED",
-            'Honeyword breach detected for user "youssef" (matched index #14) — Account automatically banned',
+            f'Honeyword breach detected for user "youssef" (matched index #{youssef_breach_idx}) — Account automatically banned',
         ),
         (28, "youssef", "10.24.0.1", "ACCOUNT_UNBANNED", "Account unbanned by security administrator"),
         (22, "sara", "192.168.10.14", "LOGIN_SUCCESS", "Authenticated successfully"),
@@ -543,7 +553,7 @@ def seed_demo_data_if_empty(generate_fn: Callable[[str, int], list[str]]) -> Non
             "ahmed",
             "185.220.101.42",
             "BREACH_DETECTED",
-            'Honeyword breach detected for user "ahmed" (matched index #7) — Account automatically banned',
+            f'Honeyword breach detected for user "ahmed" (matched index #{ahmed_breach_idx}) — Account automatically banned',
         ),
         (0.3, "ahmed", "185.220.101.42", "LOGIN_FAILED", "Blocked login attempt for banned account"),
     ]

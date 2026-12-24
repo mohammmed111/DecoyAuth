@@ -28,6 +28,7 @@ const translations = {
     accountCreatedPrefix: 'Account',
     accountCreatedSuffix: 'created. Sign in to continue.',
     invalidCredentials: 'Invalid username or password',
+    serverUnreachable: 'Unable to reach authentication server. Please try again.',
     usernameRequired: 'Username is required.',
     usernameMinLength: 'Username must be at least 2 characters.',
     passwordRequired: 'Password is required.',
@@ -116,7 +117,7 @@ const translations = {
     statusAccountUnbanned: 'Account Unbanned',
     statusActive: 'Active',
     statusBanned: 'Banned',
-    protectionInitialized: 'Initialized (20 LSTM)',
+    protectionInitialized: 'Initialized (10 LSTM)',
     protectionPending: 'Incomplete',
     // Actions & Empty states
     actionBan: 'Ban User',
@@ -162,6 +163,7 @@ const translations = {
     accountCreatedPrefix: 'تم إنشاء الحساب',
     accountCreatedSuffix: 'بنجاح. يمكنك تسجيل الدخول الآن.',
     invalidCredentials: 'اسم المستخدم أو كلمة المرور غير صحيحة',
+    serverUnreachable: 'تعذر الاتصال بخادم المصادقة. يرجى المحاولة مجدداً.',
     usernameRequired: 'يرجى إدخال اسم المستخدم.',
     usernameMinLength: 'يجب أن يتكون اسم المستخدم من حرفين على الأقل.',
     passwordRequired: 'يرجى إدخال كلمة المرور.',
@@ -250,7 +252,7 @@ const translations = {
     statusAccountUnbanned: 'إلغاء الحظر',
     statusActive: 'نشط',
     statusBanned: 'محظور',
-    protectionInitialized: 'مفعّلة (20 LSTM)',
+    protectionInitialized: 'مفعّلة (10 LSTM)',
     protectionPending: 'غير مكتملة',
     // Actions & Empty states
     actionBan: 'حظر المستخدم',

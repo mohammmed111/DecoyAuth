@@ -45,7 +45,7 @@ export function LoginPage() {
       navigate('/home', { replace: true, state: { user: res.user } });
     } catch (err) {
       if (err instanceof ApiError && err.status === 0) {
-        setError(err.message);
+        setError(t.serverUnreachable);
       } else {
         // Uniform stealth message for invalid credentials and restricted/banned accounts
         setError(t.invalidCredentials);

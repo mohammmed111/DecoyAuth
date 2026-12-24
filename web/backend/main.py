@@ -52,6 +52,8 @@ from database import (  # noqa: E402
     AUTH_DB_BACKEND,
     AUTH_LIKE_OP,
     HC_DB_BACKEND,
+    HONEYWORD_COUNT,
+    SWEETWORD_COUNT,
     check_databases_health,
     format_timestamp,
     get_auth_conn,
@@ -104,7 +106,9 @@ def _lstm_paths() -> tuple[str, str]:
     return str(model_path), str(vocab_path)
 
 
-def generate_real_honeywords(real_password: str, num_passwords: int = 19) -> list[str]:
+def generate_real_honeywords(
+    real_password: str, num_passwords: int = HONEYWORD_COUNT
+) -> list[str]:
     """Invoke the LSTM model exclusively (Structure-Constrained Decoding + Edit Distance >= 2)."""
     model_path, vocab_path = _lstm_paths()
     return _ml_generate_honeywords(
@@ -355,7 +359,7 @@ def login_user(body: LoginRequest, request: Request) -> dict[str, Any]:
             auth.commit()
             raise HTTPException(status_code=401, detail=STEALTH_LOGIN_ERROR)
 
-        # 3. Verify submitted password against all 20 stored hashes in Database 1
+        # 3. Verify submitted password against all 10 stored hashes (indices 0..9) in Database 1
         rows = auth.execute(
             "SELECT sweetword_index, password_hash FROM sweetwords WHERE user_id = ? ORDER BY sweetword_index ASC",
             (user["id"],),
@@ -686,7 +690,7 @@ def admin_users(_: dict[str, Any] = Depends(require_admin)) -> dict[str, Any]:
                 "is_banned": bool(r["is_banned"]),
                 "created_at": format_timestamp(r["created_at"]),
                 "sweetword_count": int(r["sweetword_count"]),
-                "protection_initialized": int(r["sweetword_count"]) == 20,
+                "protection_initialized": int(r["sweetword_count"]) == SWEETWORD_COUNT,
                 "breach_count": int(r["breach_count"]),
             }
             for r in rows

@@ -157,7 +157,14 @@ export function SecurityOperationsPanel({
       showNotice('ok', res.message);
       await onDataMutated();
     } catch (err) {
-      showNotice('err', err instanceof ApiError ? err.message : 'Action failed');
+      showNotice(
+        'err',
+        err instanceof ApiError
+          ? err.status === 0
+            ? t.serverUnreachable
+            : err.message
+          : 'Action failed'
+      );
     } finally {
       setBusyId(null);
     }

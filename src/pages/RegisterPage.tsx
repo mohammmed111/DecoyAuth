@@ -53,7 +53,7 @@ export function RegisterPage() {
       if (err instanceof ApiError && err.status === 409) {
         setError(t.usernameTaken);
       } else if (err instanceof ApiError && err.status === 0) {
-        setError(err.message);
+        setError(t.serverUnreachable);
       } else {
         setError(t.registrationFailed);
       }

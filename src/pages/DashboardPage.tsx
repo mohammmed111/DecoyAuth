@@ -92,12 +92,18 @@ export function DashboardPage() {
           navigate('/admin-login', { replace: true });
           return;
         }
-        setLoadError(err instanceof ApiError ? err.message : t.failedToLoadTelemetry);
+        setLoadError(
+          err instanceof ApiError
+            ? err.status === 0
+              ? t.serverUnreachable
+              : err.message
+            : t.failedToLoadTelemetry
+        );
       } finally {
         if (showSpinner) setRefreshing(false);
       }
     },
-    [fetchDashboardData, navigate, t.failedToLoadTelemetry]
+    [fetchDashboardData, navigate, t.failedToLoadTelemetry, t.serverUnreachable]
   );
 
   useEffect(() => {
@@ -121,7 +127,13 @@ export function DashboardPage() {
           navigate('/admin-login', { replace: true });
           return;
         }
-        setLoadError(err instanceof ApiError ? err.message : t.failedToLoadTelemetry);
+        setLoadError(
+          err instanceof ApiError
+            ? err.status === 0
+              ? t.serverUnreachable
+              : err.message
+            : t.failedToLoadTelemetry
+        );
       }
     };
 
@@ -134,7 +146,7 @@ export function DashboardPage() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [isAdmin, fetchDashboardData, navigate, t.failedToLoadTelemetry]);
+  }, [isAdmin, fetchDashboardData, navigate, t.failedToLoadTelemetry, t.serverUnreachable]);
 
   const handleLogout = () => {
     tokenStore.clearAdminToken();

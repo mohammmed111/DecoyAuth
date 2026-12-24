@@ -41,11 +41,15 @@ export function AdminLoginPage() {
       tokenStore.setAdminToken(res.token);
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.message !== 'Invalid administrator credentials'
-          ? err.message
-          : t.invalidAdminCredentials
-      );
+      if (err instanceof ApiError && err.status === 0) {
+        setError(t.serverUnreachable);
+      } else {
+        setError(
+          err instanceof ApiError && err.message !== 'Invalid administrator credentials'
+            ? err.message
+            : t.invalidAdminCredentials
+        );
+      }
     } finally {
       setSubmitting(false);
     }

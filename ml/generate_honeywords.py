@@ -636,8 +636,8 @@ if __name__ == "__main__":
     sample_password = input("Enter a real password to test (default:Mohammed@2024): ")
     sample_password = sample_password.strip("\r\n") or "Mohammed@2024"
 
-    count_str = input("Enter number of honeywords to generate (default: 19): ").strip()
-    num_decoys = int(count_str) if count_str.isdigit() and int(count_str) > 0 else 19
+    count_str = input("Enter number of honeywords to generate (default: 9): ").strip()
+    num_decoys = int(count_str) if count_str.isdigit() and int(count_str) > 0 else 9
 
     print(
         f"\nTarget structure: {class_signature(sample_password)} "
