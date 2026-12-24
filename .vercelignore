@@ -1,0 +1,8 @@
+# Exclude offline PyTorch/RNN artifacts and local SQLite data from Vercel builds
+ml/lstm_model.pt
+ml/rnn_model.onnx
+ml/rnn_model.pt
+ml/train_models.py
+ml/export_onnx.py
+ml/training_history.json
+web/backend/data/

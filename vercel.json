@@ -2,6 +2,7 @@
   "functions": {
     "api/index.py": {
       "includeFiles": "{ml/lstm_model.onnx,ml/vocab.json,ml/generate_honeywords.py,web/backend/*.py}",
+      "excludeFiles": "{ml/*.pt,ml/rnn_model.*,ml/train_models.py,ml/export_onnx.py,ml/training_history.json,src/**,public/**,dist/**,web/backend/data/**}",
       "maxDuration": 60
     }
   },
