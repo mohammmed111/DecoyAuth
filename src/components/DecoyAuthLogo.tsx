@@ -8,71 +8,69 @@ export function DecoyAuthMark({
   decorative?: boolean;
 }) {
   const uid = useId().replace(/:/g, '');
-  const arcGradId = `decoyauth-d-arc-${uid}`;
-  const pillarGradId = `decoyauth-d-pillar-${uid}`;
+  const spineGradId = `echo-d-spine-${uid}`;
+  const bowGradId = `echo-d-bow-${uid}`;
+  const echoGradId = `echo-d-echo-${uid}`;
 
   return (
     <svg
-      viewBox="0 0 120 120"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : 'DecoyAuth'}
       aria-hidden={decorative || undefined}
-      className={`block aspect-square w-auto shrink-0 select-none ${
-        className || 'h-[clamp(28px,2.3vw,38px)]'
-      }`}
+      className={`block aspect-square w-auto shrink-0 select-none ${className || 'h-[28px]'}`}
     >
       <defs>
         <linearGradient
-          id={arcGradId}
-          x1="24"
-          y1="20"
-          x2="96"
-          y2="100"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#E9D5FF" />
-          <stop offset="45%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#5B21B6" />
-        </linearGradient>
-        <linearGradient
-          id={pillarGradId}
-          x1="28"
-          y1="22"
-          x2="42"
-          y2="98"
+          id={spineGradId}
+          x1="2"
+          y1="4"
+          x2="8"
+          y2="28"
           gradientUnits="userSpaceOnUse"
         >
           <stop offset="0%" stopColor="#F8FAFC" />
-          <stop offset="100%" stopColor="#C084FC" />
+          <stop offset="100%" stopColor="#E9D5FF" />
+        </linearGradient>
+        <linearGradient
+          id={bowGradId}
+          x1="10"
+          y1="4"
+          x2="21"
+          y2="28"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#C084FC" />
+          <stop offset="100%" stopColor="#A855F7" />
+        </linearGradient>
+        <linearGradient
+          id={echoGradId}
+          x1="21"
+          y1="6"
+          x2="28"
+          y2="26"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#7C3AED" />
+          <stop offset="100%" stopColor="#5B21B6" />
         </linearGradient>
       </defs>
-      <rect
-        x="6"
-        y="6"
-        width="108"
-        height="108"
-        rx="26"
-        fill="#131628"
-        stroke="#A855F7"
-        strokeOpacity="0.45"
-        strokeWidth="2.6"
-      />
-      <rect
-        x="30"
-        y="28"
-        width="13.5"
-        height="64"
-        rx="6.75"
-        fill={`url(#${pillarGradId})`}
+      <path
+        d="M2 5.5C2 4.67 2.67 4 3.5 4H7.2V28H3.5C2.67 28 2 27.33 2 26.5V5.5Z"
+        fill={`url(#${spineGradId})`}
       />
       <path
-        d="M52 28H64.5C82.6 28 95 41.6 95 60C95 78.4 82.6 92 64.5 92H52V77.5H64C74.4 77.5 80.5 70.1 80.5 60C80.5 49.9 74.4 42.5 64 42.5H52V28Z"
-        fill={`url(#${arcGradId})`}
+        d="M9.5 4.5H13.2C17.8 4.5 20.6 9.1 20.6 16C20.6 22.9 17.8 27.5 13.2 27.5H9.5V22.5H12.9C15.2 22.5 16.2 19.8 16.2 16C16.2 12.2 15.2 9.5 12.9 9.5H9.5V4.5Z"
+        fill={`url(#${bowGradId})`}
       />
-      <circle cx="62" cy="56" r="6.8" fill="#F8FAFC" />
-      <path d="M59.2 60.5L57.5 70.5H66.5L64.8 60.5Z" fill="#C084FC" />
+      <path
+        d="M21.5 6.5C25.2 9.2 27.2 12.4 27.2 16C27.2 19.6 25.2 22.8 21.5 25.5"
+        stroke={`url(#${echoGradId})`}
+        strokeWidth="4.2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -82,7 +80,7 @@ export function DecoyAuthBrand({ className = '' }: { className?: string }) {
     <div
       className={`inline-flex items-center gap-[clamp(0.5rem,0.7vw,0.75rem)] ${className}`}
     >
-      <DecoyAuthMark decorative className="h-[clamp(28px,2.3vw,38px)]" />
+      <DecoyAuthMark decorative className="h-[28px]" />
       <span
         dir="ltr"
         className="fluid-section-title font-semibold tracking-[-0.02em] text-white"
