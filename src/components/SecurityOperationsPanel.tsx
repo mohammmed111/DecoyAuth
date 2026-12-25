@@ -211,7 +211,7 @@ export function SecurityOperationsPanel({
   const slideOffset = (isRtl ? -1 : 1) * tabDir * 14;
 
   return (
-    <div className="relative flex flex-col lg:min-h-0 lg:flex-1">
+    <div className="relative flex min-h-0 flex-col">
       {/* Flattened Solid Toolbar Bar — 4 Tabs on Start Side, Search + Filter Grouped on End Side */}
       <div className="flex shrink-0 flex-col gap-2.5 border-b border-white/[0.085] bg-[#0E101B] px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div
@@ -345,8 +345,8 @@ export function SecurityOperationsPanel({
         )}
       </AnimatePresence>
 
-      {/* Flush Recessed Table Well (100% Solid Opaque Rows — Zero Nested Box!) */}
-      <div className="dashboard-table-scroll dark-scroll">
+      {/* Flush Recessed Table Well (Shrinks to fit fewer rows, scrolls internally above max-h-full) */}
+      <div className="dashboard-table-scroll dark-scroll pb-1">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeTab}

@@ -112,6 +112,19 @@
   [role="tab"] {
     touch-action: manipulation;
   }
+
+  /* Progressive rem scaling strictly for large/QHD monitors (zero CSS zoom, <1850px untouched) */
+  @media (min-width: 1850px) {
+    html {
+      font-size: 17.5px;
+    }
+  }
+
+  @media (min-width: 2250px) {
+    html {
+      font-size: 19.5px;
+    }
+  }
 }
 
 @layer components {
@@ -737,8 +750,12 @@
     background-color: var(--surface-inner);
   }
 
-  /* Desktop (lg+ >= 1024px): Audit card & alerts scroll internally inside 100dvh cockpit */
+  /* Desktop (lg+ >= 1024px): Alerts fill middle row height; Audit table shrinks to rows cleanly up to max-h-full */
   @media (min-width: 1024px) {
+    .dashboard-middle-row {
+      height: clamp(210px, 29vh, 280px);
+    }
+
     .dashboard-alerts-scroll {
       flex: 1 1 0;
       min-height: 0;
@@ -746,9 +763,16 @@
     }
 
     .dashboard-table-scroll {
-      flex: 1 1 0;
+      flex: 0 1 auto;
       min-height: 0;
       max-height: none;
+    }
+  }
+
+  /* Wide / QHD Monitors (>= 1850px): Scale middle chart & breach alerts height proportionally */
+  @media (min-width: 1850px) {
+    .dashboard-middle-row {
+      height: clamp(280px, 31vh, 390px);
     }
   }
 

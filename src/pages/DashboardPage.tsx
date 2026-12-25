@@ -210,7 +210,7 @@ export function DashboardPage() {
 
   return (
     <FluidPage className="dashboard-viewport flex w-full flex-col text-[#F8FAFC] lg:h-[100dvh] lg:overflow-hidden">
-      <div className="mx-auto flex min-h-0 w-full max-w-[min(1760px,92vw)] flex-1 flex-col gap-3 px-4 py-3 sm:px-6 lg:py-3.5">
+      <div className="mx-auto flex min-h-0 w-full max-w-[min(1760px,92vw)] flex-1 flex-col gap-3 px-4 py-3 sm:px-6 lg:py-3.5 min-[1850px]:max-w-[94vw] min-[2250px]:max-w-[min(2360px,94vw)]">
         {/* 1. Top Adaptive SOC Navbar */}
         <FluidItem delay={0.015} className="shrink-0">
           <header className="bento-card dashboard-navbar flex w-full items-center justify-between gap-2">
@@ -282,7 +282,7 @@ export function DashboardPage() {
               <FluidItem key={item.label} delay={0.035 + idx * 0.025} className={item.spanClass}>
                 <div className="bento-card flex h-full min-w-0 flex-col justify-between gap-1.5 p-3 lg:p-3.5">
                   <div className="flex items-center gap-2">
-                    <Icon aria-hidden="true" className={`h-[15px] w-[15px] shrink-0 ${item.iconColor}`} />
+                    <Icon aria-hidden="true" className={`h-[0.95rem] w-[0.95rem] shrink-0 ${item.iconColor}`} />
                     <p className="fluid-caption truncate font-medium text-[#CBD5E1]">{item.label}</p>
                   </div>
                   {isInitialLoading ? (
@@ -306,13 +306,13 @@ export function DashboardPage() {
         </section>
 
         {/* 3. Middle Section: Security Activity Chart (7/12) + Real-Time Breach Alerts (5/12) */}
-        <div className="grid shrink-0 grid-cols-1 items-stretch gap-3.5 lg:h-[clamp(210px,29vh,280px)] lg:grid-cols-12">
+        <div className="dashboard-middle-row grid shrink-0 grid-cols-1 items-stretch gap-3.5 lg:grid-cols-12">
           {/* Security Activity Chart */}
           <FluidItem delay={0.12} className="flex min-h-0 flex-col lg:col-span-7">
             <section className="bento-card bento-card-aurora flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Activity aria-hidden="true" className="h-[15px] w-[15px] shrink-0 text-[#C084FC]" />
+                  <Activity aria-hidden="true" className="h-[0.95rem] w-[0.95rem] shrink-0 text-[#C084FC]" />
                   <h2 className="fluid-section-title truncate font-semibold text-white">
                     {t.securityAnalyticsLabel}
                   </h2>
@@ -332,7 +332,7 @@ export function DashboardPage() {
                 <div className="flex min-w-0 items-center gap-2">
                   <Radar
                     aria-hidden="true"
-                    className={`h-[15px] w-[15px] shrink-0 ${
+                    className={`h-[0.95rem] w-[0.95rem] shrink-0 ${
                       breachAlerts.length > 0 ? 'text-[#F87171]' : 'text-[#C084FC]'
                     }`}
                   />
@@ -441,14 +441,14 @@ export function DashboardPage() {
           </FluidItem>
         </div>
 
-        {/* 4. Bottom Section: Fills Exact Remaining Cockpit Height on lg+ */}
+        {/* 4. Bottom Section: Slot capped to remaining cockpit height; card shrinks naturally to fit fewer rows */}
         <FluidItem delay={0.2} className="flex flex-col lg:min-h-0 lg:flex-1">
-          <section className="bento-card flex flex-col overflow-hidden lg:min-h-0 lg:flex-1">
+          <section className="bento-card flex flex-col overflow-hidden lg:max-h-full lg:min-h-0">
             <div className="dashboard-panel-head">
               <div className="flex min-w-0 items-center gap-2">
                 <SlidersHorizontal
                   aria-hidden="true"
-                  className="h-[15px] w-[15px] shrink-0 text-[#C084FC]"
+                  className="h-[0.95rem] w-[0.95rem] shrink-0 text-[#C084FC]"
                 />
                 <h2 className="fluid-section-title truncate font-semibold text-white">
                   {t.operationsHeading}
