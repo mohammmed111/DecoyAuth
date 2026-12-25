@@ -164,13 +164,13 @@ export function DashboardPage() {
   const kpis = overview?.kpis;
   const breachAlerts = overview?.breach_alerts ?? [];
 
-  // Strict 3-color KPI hierarchy: Neutral / Violet Primary / Crimson Alert
+  // Strict 3-color KPI hierarchy with quiet inline corner icons (zero repetitive icon boxes)
   const topKpis = [
     {
       label: t.kpiTotalUsers,
       value: kpis?.total_users ?? 0,
       icon: Users,
-      iconVariant: 'bento-icon-pill--neutral',
+      iconColor: 'text-[#94A3B8]',
       isAlertVal: false,
       spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
@@ -178,7 +178,7 @@ export function DashboardPage() {
       label: t.kpiRegistrations,
       value: kpis?.total_registrations ?? 0,
       icon: UserPlus,
-      iconVariant: '',
+      iconColor: 'text-[#C084FC]',
       isAlertVal: false,
       spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
@@ -186,7 +186,7 @@ export function DashboardPage() {
       label: t.kpiSuccessfulLogins,
       value: kpis?.successful_logins ?? 0,
       icon: LogIn,
-      iconVariant: '',
+      iconColor: 'text-[#C084FC]',
       isAlertVal: false,
       spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
     },
@@ -194,7 +194,7 @@ export function DashboardPage() {
       label: t.kpiDetectedBreaches,
       value: kpis?.detected_breaches ?? 0,
       icon: ShieldAlert,
-      iconVariant: (kpis?.detected_breaches ?? 0) > 0 ? 'bento-icon-pill--alert' : 'bento-icon-pill--neutral',
+      iconColor: (kpis?.detected_breaches ?? 0) > 0 ? 'text-[#F87171]' : 'text-[#94A3B8]',
       isAlertVal: (kpis?.detected_breaches ?? 0) > 0,
       spanClass: 'col-span-1 md:col-span-3 lg:col-span-1',
     },
@@ -202,7 +202,7 @@ export function DashboardPage() {
       label: t.kpiBannedAccounts,
       value: kpis?.banned_accounts ?? 0,
       icon: Ban,
-      iconVariant: (kpis?.banned_accounts ?? 0) > 0 ? 'bento-icon-pill--alert' : 'bento-icon-pill--neutral',
+      iconColor: (kpis?.banned_accounts ?? 0) > 0 ? 'text-[#F87171]' : 'text-[#94A3B8]',
       isAlertVal: (kpis?.banned_accounts ?? 0) > 0,
       spanClass: 'col-span-2 md:col-span-3 lg:col-span-1',
     },
@@ -210,9 +210,9 @@ export function DashboardPage() {
 
   return (
     <FluidPage className="dashboard-viewport text-[#F8FAFC]">
-      <div className="dashboard-shell">
+      <div className="dashboard-shell mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-8">
         {/* 1. Top Adaptive SOC Navbar */}
-        <FluidItem delay={0.02} className="shrink-0">
+        <FluidItem delay={0.015} className="shrink-0">
           <header className="bento-card dashboard-navbar flex w-full items-center justify-between gap-2">
             <DecoyAuthBrand className="shrink-0" />
 
@@ -264,94 +264,78 @@ export function DashboardPage() {
         {loadError && (
           <div
             role="alert"
-            className="fluid-caption flex shrink-0 items-center gap-2 rounded-xl border border-[#F87171]/45 bg-[#EF4444]/[0.14] px-4 py-2 text-white"
+            className="fluid-caption flex shrink-0 items-center gap-2 rounded-xl border border-[#F87171]/50 bg-[#26121A] px-4 py-2 text-white"
           >
             <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F87171]" />
             <span className="truncate">{loadError}</span>
           </div>
         )}
 
-        {/* 2. Top 5 KPI Cards Row with Rolling Odometer Counters */}
+        {/* 2. Top 5 KPI Cards Row — Rolling Counters, Balanced Icon+Label Pairing, 100% Solid Opaque Hover */}
         <section aria-label="Key security metrics" className="dashboard-kpi-grid">
           {topKpis.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <FluidItem key={item.label} delay={0.05 + idx * 0.035} className={item.spanClass}>
-                <div className="bento-card dashboard-kpi-card flex h-full items-center justify-between gap-2.5">
-                  <div className="min-w-0">
+              <FluidItem key={item.label} delay={0.035 + idx * 0.025} className={item.spanClass}>
+                <div className="bento-card dashboard-kpi-card flex h-full flex-col justify-center gap-2">
+                  <div className="flex items-center gap-2">
+                    <Icon aria-hidden="true" className={`h-[15px] w-[15px] shrink-0 ${item.iconColor}`} />
                     <p className="fluid-caption truncate font-medium text-[#CBD5E1]">{item.label}</p>
-                    {isInitialLoading ? (
-                      <span
-                        aria-label={t.loadingTelemetry}
-                        className="mt-1.5 block h-7 w-12 animate-pulse rounded bg-white/[0.08] motion-reduce:animate-none"
-                      />
-                    ) : (
-                      <p
-                        className={`fluid-kpi mt-1 font-semibold ${
-                          item.isAlertVal ? 'text-[#F87171]' : 'text-white'
-                        }`}
-                      >
-                        <RollingNumber value={item.value} />
-                      </p>
-                    )}
                   </div>
-                  <span aria-hidden="true" className={`bento-icon-pill ${item.iconVariant}`}>
-                    <Icon className="h-[17px] w-[17px]" />
-                  </span>
+                  {isInitialLoading ? (
+                    <span
+                      aria-label={t.loadingTelemetry}
+                      className="block h-7 w-12 animate-pulse rounded bg-[#1D2135] motion-reduce:animate-none"
+                    />
+                  ) : (
+                    <p
+                      className={`fluid-kpi font-semibold ${
+                        item.isAlertVal ? 'text-[#F87171]' : 'text-white'
+                      }`}
+                    >
+                      <RollingNumber value={item.value} />
+                    </p>
+                  )}
                 </div>
               </FluidItem>
             );
           })}
         </section>
 
-        {/* 3. Middle Section: Security Activity Chart (62%) + Real-Time Breach Alerts (38%) */}
-        <div className="dashboard-middle-grid">
-          {/* Security Activity Chart */}
-          <FluidItem delay={0.16} className="flex min-h-0 flex-col">
-            <section className="bento-card bento-card-aurora bento-card-pad-compact flex h-full min-h-0 flex-col">
-              <div className="flex shrink-0 items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span aria-hidden="true" className="bento-icon-pill">
-                    <Activity className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="fluid-caption truncate font-medium text-[#94A3B8]">
-                      {t.securityAnalyticsLabel}
-                    </p>
-                    <h2 className="fluid-section-title truncate font-semibold text-white">
-                      {t.activityChartHeading}
-                    </h2>
-                  </div>
+        {/* 3. Middle Section: Security Activity Chart (7/12) + Real-Time Breach Alerts (5/12) */}
+        <div className="dashboard-middle-grid grid grid-cols-1 gap-[var(--dash-gap)] lg:grid-cols-12">
+          {/* Security Activity Chart — Single Purposeful Header, Flattened Recessed Chart Well */}
+          <FluidItem delay={0.12} className="flex min-h-0 flex-col lg:col-span-7">
+            <section className="bento-card bento-card-aurora flex h-full min-h-0 flex-col overflow-hidden">
+              <div className="dashboard-panel-head">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Activity aria-hidden="true" className="h-[15px] w-[15px] shrink-0 text-[#C084FC]" />
+                  <h2 className="fluid-section-title truncate font-semibold text-white">
+                    {t.securityAnalyticsLabel}
+                  </h2>
                 </div>
               </div>
 
-              <div className="bento-inner mt-2 flex min-h-0 flex-1 flex-col p-[clamp(0.55rem,0.9vw,0.85rem)]">
+              <div className="dashboard-chart-well">
                 <GlowLineChart data={overview?.analytics ?? []} loading={isInitialLoading} />
               </div>
             </section>
           </FluidItem>
 
-          {/* Real-Time Breach Alerts Feed */}
-          <FluidItem delay={0.21} className="flex min-h-0 flex-col">
-            <section className="bento-card bento-card-pad-compact relative flex h-full min-h-0 flex-col overflow-hidden">
-              <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
+          {/* Real-Time Breach Alerts Feed — Single Purposeful Header, Solid Opaque Alert Rows */}
+          <FluidItem delay={0.16} className="flex min-h-0 flex-col lg:col-span-5">
+            <section className="bento-card relative flex h-full min-h-0 flex-col overflow-hidden">
+              <div className="dashboard-panel-head">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Radar
                     aria-hidden="true"
-                    className={`bento-icon-pill ${
-                      breachAlerts.length > 0 ? 'bento-icon-pill--alert' : ''
+                    className={`h-[15px] w-[15px] shrink-0 ${
+                      breachAlerts.length > 0 ? 'text-[#F87171]' : 'text-[#C084FC]'
                     }`}
-                  >
-                    <Radar className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="fluid-caption truncate font-medium text-[#94A3B8]">
-                      {t.breachAlertsLabel}
-                    </p>
-                    <h2 className="fluid-section-title truncate font-semibold text-white">
-                      {t.breachAlertsHeading}
-                    </h2>
-                  </div>
+                  />
+                  <h2 className="fluid-section-title truncate font-semibold text-white">
+                    {t.breachAlertsLabel}
+                  </h2>
                 </div>
 
                 <span
@@ -382,14 +366,14 @@ export function DashboardPage() {
                 </span>
               </div>
 
-              <div className="dashboard-alerts-scroll dark-scroll space-y-2 pe-1">
+              <div className="dashboard-alerts-scroll dark-scroll space-y-2 p-3">
                 {isInitialLoading ? (
                   <div className="space-y-2" aria-busy="true" aria-label={t.loadingTelemetry}>
-                    <div className="bento-inner h-[76px] animate-pulse motion-reduce:animate-none" />
-                    <div className="bento-inner h-[76px] animate-pulse motion-reduce:animate-none" />
+                    <div className="h-[74px] animate-pulse rounded-[9px] bg-[#16192A] motion-reduce:animate-none" />
+                    <div className="h-[74px] animate-pulse rounded-[9px] bg-[#16192A] motion-reduce:animate-none" />
                   </div>
                 ) : breachAlerts.length === 0 ? (
-                  <div className="bento-inner flex h-full min-h-[120px] flex-col items-center justify-center px-4 py-6 text-center">
+                  <div className="flex h-full min-h-[120px] flex-col items-center justify-center px-4 py-6 text-center">
                     <ShieldCheck aria-hidden="true" className="mb-2 h-6 w-6 text-[#C084FC]" />
                     <p className="fluid-body font-semibold text-white">{t.noBreachesTitle}</p>
                     <p className="fluid-caption mt-1 max-w-[34ch] text-[#CBD5E1]">
@@ -402,7 +386,7 @@ export function DashboardPage() {
                       lang === 'ar' ? t.breachAlertFormatted(alert.username) : alert.details;
                     const formattedTs = formatAlertTimestamp(alert.created_at, lang);
                     return (
-                      <div key={alert.id} className="breach-alert-row px-3 py-2">
+                      <div key={alert.id} className="breach-alert-row px-3 py-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
@@ -420,7 +404,7 @@ export function DashboardPage() {
                             </span>
                             <span
                               dir="ltr"
-                              className="fluid-badge tabular rounded-[5px] border border-white/[0.12] bg-white/[0.07] px-1.5 py-0.5 font-mono text-[#E2E8F0]"
+                              className="fluid-badge tabular rounded-[5px] border border-white/[0.12] bg-[#1A1D2D] px-1.5 py-0.5 font-mono text-[#E2E8F0]"
                             >
                               {alert.ip_address}
                             </span>
@@ -439,10 +423,10 @@ export function DashboardPage() {
                             className="fluid-badge tabular font-mono text-[#94A3B8]"
                             title={formattedTs}
                           >
-                            {formattedTs} · {formatRelativeTime(alert.created_at, nowMs, t)}
+                            {formatRelativeTime(alert.created_at, nowMs, t)}
                           </span>
                         </div>
-                        <p dir="auto" className="fluid-caption mt-1 leading-snug text-[#E2E8F0]">
+                        <p dir="auto" className="fluid-caption mt-1.5 leading-snug text-[#E2E8F0]">
                           {msg}
                         </p>
                       </div>
@@ -454,17 +438,15 @@ export function DashboardPage() {
           </FluidItem>
         </div>
 
-        {/* 4. Bottom Section: Full-Width Tabbed Audit Trails & Account Management */}
-        <FluidItem delay={0.26} className="dashboard-bottom-section flex min-h-0 flex-col">
-          <section className="bento-card bento-card-pad-compact flex h-full min-h-0 flex-col">
-            <div className="mb-2 flex shrink-0 items-center gap-2.5">
-              <span aria-hidden="true" className="bento-icon-pill">
-                <SlidersHorizontal className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="fluid-caption truncate font-medium text-[#94A3B8]">
-                  {t.operationsLabel}
-                </p>
+        {/* 4. Bottom Section: Single Flattened Card for Audit Logs & Account Management */}
+        <FluidItem delay={0.2} className="dashboard-bottom-section flex min-h-0 flex-col">
+          <section className="bento-card flex h-full min-h-0 flex-col overflow-hidden">
+            <div className="dashboard-panel-head">
+              <div className="flex min-w-0 items-center gap-2">
+                <SlidersHorizontal
+                  aria-hidden="true"
+                  className="h-[15px] w-[15px] shrink-0 text-[#C084FC]"
+                />
                 <h2 className="fluid-section-title truncate font-semibold text-white">
                   {t.operationsHeading}
                 </h2>

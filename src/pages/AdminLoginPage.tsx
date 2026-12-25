@@ -69,7 +69,7 @@ export function AdminLoginPage() {
         <div className="fluid-caption flex items-center justify-between gap-3">
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 font-medium text-white transition-colors hover:text-[#C084FC]"
+            className="inline-flex items-center gap-1.5 font-medium text-white transition-colors hover:text-[#C084FC] hover:underline"
           >
             {isRtl ? <ArrowRight className="h-3.5 w-3.5" /> : <ArrowLeft className="h-3.5 w-3.5" />}
             <span>{t.userSignInLink}</span>
@@ -94,8 +94,8 @@ export function AdminLoginPage() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2, ease: FLUID_EASE }}
-            className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-[#F87171]/50 bg-[#EF4444]/[0.14] px-3.5 py-2.5 text-white"
+            transition={{ duration: 0.18, ease: FLUID_EASE }}
+            className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-[#F87171]/50 bg-[#26121A] px-3.5 py-2.5 text-white"
           >
             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F87171]" />
             <span>{error}</span>

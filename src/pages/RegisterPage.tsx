@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, User, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Lock, User } from 'lucide-react';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
 import { FLUID_EASE, FluidItem, FluidPage } from '@/components/MotionPrimitives';
 import { useLanguage } from '@/i18n';
@@ -78,14 +78,9 @@ export function RegisterPage() {
         >
           <div className="mb-6">
             <FluidItem delay={0.03}>
-              <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-[11px] border border-[#C084FC]/35 bg-[#A855F7]/[0.14] text-[#C084FC]">
-                <UserPlus className="h-[18px] w-[18px]" />
-              </div>
-            </FluidItem>
-            <FluidItem delay={0.08}>
               <h1 className="auth-heading font-semibold text-white">{t.createAccountTitle}</h1>
             </FluidItem>
-            <FluidItem delay={0.13}>
+            <FluidItem delay={0.07}>
               <p className="auth-body mt-1.5 text-[#CBD5E1]">{t.createAccountSubtitle}</p>
             </FluidItem>
           </div>
@@ -98,8 +93,8 @@ export function RegisterPage() {
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2, ease: FLUID_EASE }}
-                className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-[#F87171]/50 bg-[#EF4444]/[0.14] px-3.5 py-2.5 text-white"
+                transition={{ duration: 0.18, ease: FLUID_EASE }}
+                className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-[#F87171]/50 bg-[#26121A] px-3.5 py-2.5 text-white"
               >
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F87171]" />
                 <span>{error}</span>
@@ -213,14 +208,14 @@ export function RegisterPage() {
           </form>
 
           <FluidItem
-            delay={0.31}
-            className="fluid-caption mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.11] pt-4"
+            delay={0.24}
+            className="fluid-caption mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.1] pt-4"
           >
             <span className="text-[#CBD5E1]">
               {t.alreadyHaveAccount}{' '}
               <Link
                 to="/login"
-                className="font-medium text-white transition-colors hover:text-[#C084FC]"
+                className="font-medium text-white transition-colors hover:text-[#C084FC] hover:underline"
               >
                 {t.signInButton}
               </Link>
@@ -228,7 +223,7 @@ export function RegisterPage() {
 
             <Link
               to="/admin-login"
-              className="text-[#CBD5E1] transition-colors hover:text-white"
+              className="text-[#CBD5E1] transition-colors hover:text-white hover:underline"
             >
               {t.adminPortalLink}
             </Link>

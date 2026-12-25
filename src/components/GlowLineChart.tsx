@@ -79,7 +79,7 @@ const PRIMARY_SOLID = '#C084FC';
 const PRIMARY_SOFT = 'rgba(192, 132, 252, 0.62)';
 const NEUTRAL_SLATE = '#94A3B8';
 const ALERT_SOLID = '#F87171';
-const BASE_SURFACE = '#0D0F17';
+const BASE_SURFACE = '#0A0C14';
 
 export function GlowLineChart({ data, loading = false }: GlowLineChartProps) {
   const { lang, t } = useLanguage();
@@ -195,7 +195,7 @@ export function GlowLineChart({ data, loading = false }: GlowLineChartProps) {
   if (loading) {
     return (
       <div
-        className="flex min-h-0 flex-1 flex-col justify-between gap-3"
+        className="flex flex-auto flex-col justify-between gap-3 lg:min-h-0 lg:flex-1"
         aria-busy="true"
         aria-label={t.loadingTelemetry}
       >
@@ -235,7 +235,7 @@ export function GlowLineChart({ data, loading = false }: GlowLineChartProps) {
   const breachFillId = `breach-fill-${uid}`;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col select-none">
+    <div className="relative flex flex-auto flex-col select-none lg:min-h-0 lg:flex-1">
       <div ref={containerRef} dir="ltr" className="dashboard-chart-box">
         <svg
           width={chart.width}

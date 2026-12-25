@@ -46,7 +46,7 @@ export function FluidPage({ children, className = '' }: FluidPageProps) {
               transition: { duration: 0.2, ease: FLUID_EXIT_EASE },
             }
       }
-      transition={{ duration: reduced ? 0.14 : 0.38, ease: FLUID_EASE }}
+      transition={{ duration: reduced ? 0.12 : 0.32, ease: FLUID_EASE }}
       className={className}
     >
       {children}
@@ -79,7 +79,7 @@ export function FluidItem({ children, delay = 0, className = '' }: FluidItemProp
           : { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }
       }
       transition={{
-        duration: reduced ? 0.12 : 0.44,
+        duration: reduced ? 0.1 : 0.34,
         delay: reduced ? 0 : delay,
         ease: FLUID_EASE,
       }}

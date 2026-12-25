@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, User } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
 import { FluidItem, FluidPage } from '@/components/MotionPrimitives';
 import { useLanguage, type Language } from '@/i18n';
@@ -73,24 +73,19 @@ export function HomePage() {
             <div className="auth-body py-12 text-center text-[#CBD5E1]">{t.verifyingSession}</div>
           ) : (
             <div className="space-y-6">
-              <FluidItem delay={0.04} className="flex items-center gap-3.5">
-                <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] border border-[#C084FC]/35 bg-[#A855F7]/[0.14] text-[#C084FC]">
-                  <User aria-hidden="true" className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <h1 className="auth-heading font-semibold text-white">
-                    {t.welcomePrefix}{' '}
-                    <span dir="ltr" className="inline-block">
-                      {user.username}
-                    </span>
-                  </h1>
-                  <p className="auth-body mt-0.5 text-[#CBD5E1]">{t.homeSubtitle}</p>
-                </div>
+              <FluidItem delay={0.04} className="min-w-0">
+                <h1 className="auth-heading font-semibold text-white">
+                  {t.welcomePrefix}{' '}
+                  <span dir="ltr" className="inline-block">
+                    {user.username}
+                  </span>
+                </h1>
+                <p className="auth-body mt-1 text-[#CBD5E1]">{t.homeSubtitle}</p>
               </FluidItem>
 
               <FluidItem
-                delay={0.11}
-                className="bento-inner grid grid-cols-1 gap-4 p-[clamp(1rem,2vw,1.4rem)] sm:grid-cols-3"
+                delay={0.09}
+                className="grid grid-cols-1 gap-4 border-y border-white/[0.09] py-5 sm:grid-cols-3"
               >
                 <div>
                   <span className="fluid-caption block text-[#94A3B8]">{t.username}</span>

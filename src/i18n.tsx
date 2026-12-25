@@ -359,7 +359,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
       dir="ltr"
       role="group"
       aria-label="Language switcher"
-      className={`inline-flex items-center rounded-lg border border-white/[0.13] bg-[#0A0C14]/90 p-0.5 backdrop-blur-md ${className}`}
+      className={`inline-flex items-center rounded-lg border border-white/[0.13] bg-[#0A0C14] p-0.5 ${className}`}
     >
       {options.map(opt => {
         const active = lang === opt.code;
@@ -378,7 +378,7 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
                 layoutId={`lang-pill-${pillId}`}
                 transition={ELASTIC_SPRING}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-md border border-[#C084FC]/50 bg-[#A855F7]/24"
+                className="pointer-events-none absolute inset-0 rounded-md border border-[#C084FC]/50 bg-[#231838]"
               />
             )}
             <span className="relative z-10">{opt.label}</span>
