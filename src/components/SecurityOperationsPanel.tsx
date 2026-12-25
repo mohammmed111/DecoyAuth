@@ -211,7 +211,7 @@ export function SecurityOperationsPanel({
   const slideOffset = (isRtl ? -1 : 1) * tabDir * 14;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="relative flex flex-col">
       {/* Flattened Solid Toolbar Bar (Fluid Search & Responsive Tabs — Zero Dead Gaps) */}
       <div className="flex shrink-0 flex-col gap-2.5 border-b border-white/[0.085] bg-[#0E101B] px-3.5 py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:px-4">
         <div
@@ -265,7 +265,7 @@ export function SecurityOperationsPanel({
 
         {/* Fluid Search + Solid Elastic Filter Pill */}
         <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:flex-1 lg:justify-end">
-          <div className="relative w-full min-w-0 sm:min-w-[240px] sm:flex-1 lg:max-w-md">
+          <div className="relative w-full min-w-0 sm:min-w-[240px] sm:flex-1 lg:max-w-xl 2xl:max-w-2xl">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 start-2.5 z-10 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]"

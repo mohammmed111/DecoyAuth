@@ -210,7 +210,7 @@ export function DashboardPage() {
 
   return (
     <FluidPage className="dashboard-viewport text-[#F8FAFC]">
-      <div className="dashboard-shell mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-8">
+      <div className="dashboard-shell w-full max-w-none px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* 1. Top Adaptive SOC Navbar */}
         <FluidItem delay={0.015} className="shrink-0">
           <header className="bento-card dashboard-navbar flex w-full items-center justify-between gap-2">
@@ -303,9 +303,9 @@ export function DashboardPage() {
         </section>
 
         {/* 3. Middle Section: Security Activity Chart (7/12) + Real-Time Breach Alerts (5/12) */}
-        <div className="dashboard-middle-grid grid grid-cols-1 gap-[var(--dash-gap)] lg:grid-cols-12">
+        <div className="dashboard-middle-grid grid grid-cols-1 gap-[var(--dash-gap)] xl:grid-cols-12">
           {/* Security Activity Chart — Single Purposeful Header, Flattened Recessed Chart Well */}
-          <FluidItem delay={0.12} className="flex min-h-0 flex-col lg:col-span-7">
+          <FluidItem delay={0.12} className="flex min-h-0 flex-col xl:col-span-7">
             <section className="bento-card bento-card-aurora flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
@@ -323,7 +323,7 @@ export function DashboardPage() {
           </FluidItem>
 
           {/* Real-Time Breach Alerts Feed — Single Purposeful Header, Solid Opaque Alert Rows */}
-          <FluidItem delay={0.16} className="flex min-h-0 flex-col lg:col-span-5">
+          <FluidItem delay={0.16} className="flex min-h-0 flex-col xl:col-span-5">
             <section className="bento-card relative flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
@@ -439,8 +439,8 @@ export function DashboardPage() {
         </div>
 
         {/* 4. Bottom Section: Single Flattened Card for Audit Logs & Account Management */}
-        <FluidItem delay={0.2} className="dashboard-bottom-section flex min-h-0 flex-col">
-          <section className="bento-card flex h-full min-h-0 flex-col overflow-hidden">
+        <FluidItem delay={0.2} className="flex flex-col">
+          <section className="bento-card flex flex-col overflow-hidden">
             <div className="dashboard-panel-head">
               <div className="flex min-w-0 items-center gap-2">
                 <SlidersHorizontal

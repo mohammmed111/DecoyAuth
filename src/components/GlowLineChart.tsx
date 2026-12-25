@@ -195,7 +195,7 @@ export function GlowLineChart({ data, loading = false }: GlowLineChartProps) {
   if (loading) {
     return (
       <div
-        className="flex flex-auto flex-col justify-between gap-3 lg:min-h-0 lg:flex-1"
+        className="flex flex-auto flex-col justify-between gap-3"
         aria-busy="true"
         aria-label={t.loadingTelemetry}
       >
@@ -235,7 +235,7 @@ export function GlowLineChart({ data, loading = false }: GlowLineChartProps) {
   const breachFillId = `breach-fill-${uid}`;
 
   return (
-    <div className="relative flex flex-auto flex-col select-none lg:min-h-0 lg:flex-1">
+    <div className="relative flex flex-auto flex-col select-none">
       <div ref={containerRef} dir="ltr" className="dashboard-chart-box">
         <svg
           width={chart.width}
