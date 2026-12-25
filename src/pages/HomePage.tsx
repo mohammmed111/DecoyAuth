@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import { IconLogOut } from '@/components/Icons';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
 import { FluidItem, FluidPage } from '@/components/MotionPrimitives';
 import { useLanguage, type Language } from '@/i18n';
@@ -119,7 +119,7 @@ export function HomePage() {
                   onClick={handleLogout}
                   className="auth-primary-btn inline-flex w-full cursor-pointer items-center justify-center gap-2 px-6 sm:w-auto"
                 >
-                  <LogOut aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
+                  <IconLogOut className="h-4 w-4" />
                   <span>{t.signOut}</span>
                 </button>
               </FluidItem>

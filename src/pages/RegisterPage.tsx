@@ -1,7 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, User } from 'lucide-react';
+import {
+  IconAlertCircle,
+  IconEye,
+  IconEyeOff,
+  IconLock,
+  IconUser,
+} from '@/components/Icons';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
 import { FLUID_EASE, FluidItem, FluidPage } from '@/components/MotionPrimitives';
 import { useLanguage } from '@/i18n';
@@ -96,7 +102,7 @@ export function RegisterPage() {
                 transition={{ duration: 0.18, ease: FLUID_EASE }}
                 className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-[#F87171]/50 bg-[#26121A] px-3.5 py-2.5 text-white"
               >
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F87171]" />
+                <IconAlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" />
                 <span>{error}</span>
               </motion.div>
             )}
@@ -111,10 +117,7 @@ export function RegisterPage() {
                 {t.username}
               </label>
               <div className="relative">
-                <User
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
-                />
+                <IconUser className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
                 <input
                   id="reg-username"
                   type="text"
@@ -149,10 +152,7 @@ export function RegisterPage() {
                 {t.password}
               </label>
               <div className="relative">
-                <Lock
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
-                />
+                <IconLock className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
                 <input
                   id="reg-password"
                   type={showPassword ? 'text' : 'password'}
@@ -178,8 +178,8 @@ export function RegisterPage() {
                   className="absolute top-1/2 end-1.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#94A3B8] transition-colors hover:bg-white/[0.08] hover:text-white"
                 >
                   <span className="icon-swap" data-shown={String(showPassword)}>
-                    <Eye aria-hidden="true" className="ic-show h-4 w-4" />
-                    <EyeOff aria-hidden="true" className="ic-hide h-4 w-4" />
+                    <IconEye className="ic-show h-4 w-4" />
+                    <IconEyeOff className="ic-hide h-4 w-4" />
                   </span>
                 </button>
               </div>

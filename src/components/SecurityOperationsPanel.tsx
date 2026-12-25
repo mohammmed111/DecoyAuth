@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Search, ShieldCheck } from 'lucide-react';
+import {
+  IconAlertCircle,
+  IconCheck,
+  IconCheckCircle,
+  IconClose,
+  IconLogIn,
+  IconSearch,
+  IconShieldCheck,
+  IconUserPlus,
+  IconUsers,
+} from '@/components/Icons';
 import { ELASTIC_SPRING, FLUID_EASE } from '@/components/MotionPrimitives';
 import { useLanguage, type Language } from '@/i18n';
 import {
@@ -266,18 +276,27 @@ export function SecurityOperationsPanel({
         {/* End-Grouped Search Input (w-full sm:w-72 lg:w-80) + Elastic All/Banned Toggle */}
         <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:justify-end">
           <div className="relative w-full min-w-0 sm:w-72 lg:w-80">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 start-2.5 z-10 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]"
-            />
+            <IconSearch className="pointer-events-none absolute top-1/2 start-2.5 z-10 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
             <input
               type="text"
               aria-label={t.searchPlaceholder}
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="glass-input fluid-caption min-h-[34px] py-1.5 ps-8 pe-3"
+              className={`glass-input fluid-caption min-h-[34px] py-1.5 ps-8 ${
+                search ? 'pe-8' : 'pe-3'
+              }`}
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label={t.clearSearch}
+                className="absolute top-1/2 end-1.5 z-10 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#94A3B8] transition-colors hover:bg-white/[0.08] hover:text-white"
+              >
+                <IconClose className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           {activeTab === 'users' && (
@@ -334,11 +353,11 @@ export function SecurityOperationsPanel({
             className="pointer-events-none absolute end-3 bottom-3 z-20 max-w-[calc(100%-1.5rem)]"
           >
             <div className="fluid-caption flex items-center gap-2 rounded-lg border border-[#C084FC]/45 bg-[#121523] px-3 py-1.5 text-white shadow-xl">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  feedback.kind === 'ok' ? 'bg-[#C084FC]' : 'bg-[#F87171]'
-                }`}
-              />
+              {feedback.kind === 'ok' ? (
+                <IconCheckCircle className="h-3.5 w-3.5 shrink-0 text-[#C084FC]" />
+              ) : (
+                <IconAlertCircle className="h-3.5 w-3.5 shrink-0 text-[#F87171]" />
+              )}
               <span className="truncate">{feedback.text}</span>
             </div>
           </motion.div>
@@ -375,7 +394,7 @@ export function SecurityOperationsPanel({
                     <tr>
                       <td colSpan={5} className="px-4 py-12 text-center text-[#CBD5E1]">
                         <div className="flex flex-col items-center gap-1.5">
-                          <ShieldCheck aria-hidden="true" className="h-5 w-5 text-[#C084FC]" />
+                          <IconShieldCheck className="h-5 w-5 text-[#C084FC]" />
                           <span>{t.noBreachLogs}</span>
                         </div>
                       </td>
@@ -450,7 +469,10 @@ export function SecurityOperationsPanel({
                   {loginEvents.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="px-4 py-12 text-center text-[#CBD5E1]">
-                        {t.noLoginLogs}
+                        <div className="flex flex-col items-center gap-1.5">
+                          <IconLogIn className="h-5 w-5 text-[#94A3B8]" />
+                          <span>{t.noLoginLogs}</span>
+                        </div>
                       </td>
                     </tr>
                   ) : (
@@ -527,7 +549,10 @@ export function SecurityOperationsPanel({
                   {registrationEvents.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="px-4 py-12 text-center text-[#CBD5E1]">
-                        {t.noRegistrationLogs}
+                        <div className="flex flex-col items-center gap-1.5">
+                          <IconUserPlus className="h-5 w-5 text-[#94A3B8]" />
+                          <span>{t.noRegistrationLogs}</span>
+                        </div>
                       </td>
                     </tr>
                   ) : (
@@ -599,7 +624,10 @@ export function SecurityOperationsPanel({
                   {filteredUsers.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="px-4 py-12 text-center text-[#CBD5E1]">
-                        {t.noUsersYet}
+                        <div className="flex flex-col items-center gap-1.5">
+                          <IconUsers className="h-5 w-5 text-[#94A3B8]" />
+                          <span>{t.noUsersYet}</span>
+                        </div>
                       </td>
                     </tr>
                   ) : (
@@ -665,18 +693,7 @@ export function SecurityOperationsPanel({
                               className={`fluid-badge relative inline-flex h-[28px] cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-[7px] border px-2.5 font-semibold transition-colors active:scale-[0.97] disabled:opacity-55 ${btnClass}`}
                             >
                               {doneForUser && (
-                                <svg
-                                  aria-hidden="true"
-                                  className="check-draw h-3 w-3 shrink-0"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2.6"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  <path d="M20 6 9 17l-5-5" />
-                                </svg>
+                                <IconCheck className="check-draw h-3 w-3 shrink-0" strokeWidth={2.2} />
                               )}
                               <span key={buttonLabel}>{buttonLabel}</span>
                               {isConfirming && (

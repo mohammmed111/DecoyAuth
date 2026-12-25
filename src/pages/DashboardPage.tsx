@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
-  Activity,
-  AlertCircle,
-  Ban,
-  LogIn,
-  LogOut,
-  Radar,
-  RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-  SlidersHorizontal,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+  IconActivity,
+  IconAlertCircle,
+  IconBan,
+  IconLogIn,
+  IconLogOut,
+  IconRadar,
+  IconRefresh,
+  IconShieldAlert,
+  IconShieldCheck,
+  IconSliders,
+  IconUserPlus,
+  IconUsers,
+} from '@/components/Icons';
 import { DecoyAuthBrand } from '@/components/DecoyAuthLogo';
 import { GlowLineChart } from '@/components/GlowLineChart';
 import { FluidItem, FluidPage, RollingNumber } from '@/components/MotionPrimitives';
@@ -169,7 +169,7 @@ export function DashboardPage() {
     {
       label: t.kpiTotalUsers,
       value: kpis?.total_users ?? 0,
-      icon: Users,
+      icon: IconUsers,
       iconColor: 'text-[#94A3B8]',
       isAlertVal: false,
       spanClass: 'col-span-1',
@@ -177,7 +177,7 @@ export function DashboardPage() {
     {
       label: t.kpiRegistrations,
       value: kpis?.total_registrations ?? 0,
-      icon: UserPlus,
+      icon: IconUserPlus,
       iconColor: 'text-[#C084FC]',
       isAlertVal: false,
       spanClass: 'col-span-1',
@@ -185,7 +185,7 @@ export function DashboardPage() {
     {
       label: t.kpiSuccessfulLogins,
       value: kpis?.successful_logins ?? 0,
-      icon: LogIn,
+      icon: IconLogIn,
       iconColor: 'text-[#C084FC]',
       isAlertVal: false,
       spanClass: 'col-span-1',
@@ -193,7 +193,7 @@ export function DashboardPage() {
     {
       label: t.kpiDetectedBreaches,
       value: kpis?.detected_breaches ?? 0,
-      icon: ShieldAlert,
+      icon: IconShieldAlert,
       iconColor: (kpis?.detected_breaches ?? 0) > 0 ? 'text-[#F87171]' : 'text-[#94A3B8]',
       isAlertVal: (kpis?.detected_breaches ?? 0) > 0,
       spanClass: 'col-span-1',
@@ -201,7 +201,7 @@ export function DashboardPage() {
     {
       label: t.kpiBannedAccounts,
       value: kpis?.banned_accounts ?? 0,
-      icon: Ban,
+      icon: IconBan,
       iconColor: (kpis?.banned_accounts ?? 0) > 0 ? 'text-[#F87171]' : 'text-[#94A3B8]',
       isAlertVal: (kpis?.banned_accounts ?? 0) > 0,
       spanClass: 'col-span-2 sm:col-span-1',
@@ -234,9 +234,8 @@ export function DashboardPage() {
                 aria-busy={refreshing}
                 className="ghost-metal-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg sm:h-8 sm:w-8"
               >
-                <RefreshCw
-                  aria-hidden="true"
-                  className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`}
+                <IconRefresh
+                  className={`h-[15px] w-[15px] ${refreshing ? 'animate-spin' : ''}`}
                 />
               </button>
 
@@ -254,7 +253,7 @@ export function DashboardPage() {
                 title={t.logout}
                 className="ghost-metal-btn fluid-caption inline-flex min-h-[36px] min-w-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-medium whitespace-nowrap sm:min-h-[32px] sm:min-w-0"
               >
-                <LogOut aria-hidden="true" className="h-3.5 w-3.5 rtl:-scale-x-100" />
+                <IconLogOut className="h-[15px] w-[15px]" />
                 <span className="hidden sm:inline">{t.logout}</span>
               </button>
             </div>
@@ -266,7 +265,7 @@ export function DashboardPage() {
             role="alert"
             className="fluid-caption flex shrink-0 items-center gap-2 rounded-xl border border-[#F87171]/50 bg-[#26121A] px-4 py-2 text-white"
           >
-            <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0 text-[#F87171]" />
+            <IconAlertCircle className="h-4 w-4 shrink-0 text-[#F87171]" />
             <span className="truncate">{loadError}</span>
           </div>
         )}
@@ -282,7 +281,7 @@ export function DashboardPage() {
               <FluidItem key={item.label} delay={0.035 + idx * 0.025} className={item.spanClass}>
                 <div className="bento-card dashboard-kpi-card flex h-full min-w-0 flex-col justify-between gap-1.5 p-3 lg:p-3.5">
                   <div className="flex items-center gap-2">
-                    <Icon aria-hidden="true" className={`h-[0.95rem] w-[0.95rem] shrink-0 ${item.iconColor}`} />
+                    <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${item.iconColor}`} />
                     <p className="fluid-caption truncate font-medium text-[#CBD5E1]">{item.label}</p>
                   </div>
                   {isInitialLoading ? (
@@ -312,7 +311,7 @@ export function DashboardPage() {
             <section className="bento-card bento-card-aurora flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Activity aria-hidden="true" className="h-[0.95rem] w-[0.95rem] shrink-0 text-[#C084FC]" />
+                  <IconActivity className="h-4 w-4 shrink-0 text-[#C084FC]" />
                   <h2 className="fluid-section-title truncate font-semibold text-white">
                     {t.securityAnalyticsLabel}
                   </h2>
@@ -330,9 +329,8 @@ export function DashboardPage() {
             <section className="bento-card relative flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Radar
-                    aria-hidden="true"
-                    className={`h-[0.95rem] w-[0.95rem] shrink-0 ${
+                  <IconRadar
+                    className={`h-4 w-4 shrink-0 ${
                       breachAlerts.length > 0 ? 'text-[#F87171]' : 'text-[#C084FC]'
                     }`}
                   />
@@ -377,7 +375,7 @@ export function DashboardPage() {
                   </div>
                 ) : breachAlerts.length === 0 ? (
                   <div className="flex h-full min-h-[120px] flex-col items-center justify-center px-4 py-6 text-center">
-                    <ShieldCheck aria-hidden="true" className="mb-2 h-6 w-6 text-[#C084FC]" />
+                    <IconShieldCheck className="mb-2 h-6 w-6 text-[#C084FC]" />
                     <p className="fluid-body font-semibold text-white">{t.noBreachesTitle}</p>
                     <p className="fluid-caption mt-1 max-w-[34ch] text-[#CBD5E1]">
                       {t.noBreachesFallback}
@@ -446,10 +444,7 @@ export function DashboardPage() {
           <section className="bento-card dashboard-audit-card flex flex-col overflow-hidden lg:max-h-full lg:min-h-0">
             <div className="dashboard-panel-head">
               <div className="flex min-w-0 items-center gap-2">
-                <SlidersHorizontal
-                  aria-hidden="true"
-                  className="h-[0.95rem] w-[0.95rem] shrink-0 text-[#C084FC]"
-                />
+                <IconSliders className="h-4 w-4 shrink-0 text-[#C084FC]" />
                 <h2 className="fluid-section-title truncate font-semibold text-white">
                   {t.operationsHeading}
                 </h2>

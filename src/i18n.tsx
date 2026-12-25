@@ -99,6 +99,7 @@ const translations = {
     tabRegistrations: 'Registrations',
     tabUsersBanned: 'Users & Banned',
     searchPlaceholder: 'Search username, IP, or details...',
+    clearSearch: 'Clear search',
     filterAllUsers: 'All',
     filterBannedOnly: 'Banned Only',
     // Table columns
@@ -234,6 +235,7 @@ const translations = {
     tabRegistrations: 'التسجيلات',
     tabUsersBanned: 'المستخدمون والمحظورون',
     searchPlaceholder: 'ابحث باسم المستخدم أو IP أو التفاصيل...',
+    clearSearch: 'مسح البحث',
     filterAllUsers: 'الكل',
     filterBannedOnly: 'المحظورون فقط',
     // Table columns
