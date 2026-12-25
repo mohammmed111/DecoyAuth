@@ -47,7 +47,7 @@ export function AuthSplitLayout({ children, footer, shakeKey = 0 }: AuthSplitLay
               delay={0.07}
               className="relative z-10 mt-5 hidden flex-col items-center text-center md:my-0 md:flex"
             >
-              <DecoyAuthMark className="h-[clamp(54px,4.8vw,72px)]" />
+              <DecoyAuthMark variant="tile" className="h-[clamp(58px,5vw,76px)]" />
 
               <h2 className="fluid-heading mt-4 font-semibold text-white">{t.splitAdminTitle}</h2>
               <p className="fluid-body mt-2 max-w-[33ch] text-[#CBD5E1]">{t.splitAdminBody}</p>

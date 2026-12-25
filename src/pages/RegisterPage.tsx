@@ -9,6 +9,7 @@ import {
   IconUser,
 } from '@/components/Icons';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
+import { DecoyAuthMark } from '@/components/DecoyAuthLogo';
 import { FLUID_EASE, FluidItem, FluidPage } from '@/components/MotionPrimitives';
 import { useLanguage } from '@/i18n';
 import { ApiError, registerUser } from '@/lib/api';
@@ -83,10 +84,13 @@ export function RegisterPage() {
           className={`auth-card auth-card-pad ${shakeCount > 0 ? 'is-shaking' : ''}`}
         >
           <div className="mb-6">
-            <FluidItem delay={0.03}>
+            <FluidItem delay={0.02}>
+              <DecoyAuthMark variant="tile" decorative className="mb-3.5 h-10" />
+            </FluidItem>
+            <FluidItem delay={0.05}>
               <h1 className="auth-heading font-semibold text-white">{t.createAccountTitle}</h1>
             </FluidItem>
-            <FluidItem delay={0.07}>
+            <FluidItem delay={0.08}>
               <p className="auth-body mt-1.5 text-[#CBD5E1]">{t.createAccountSubtitle}</p>
             </FluidItem>
           </div>

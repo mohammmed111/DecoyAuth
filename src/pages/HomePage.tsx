@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IconLogOut } from '@/components/Icons';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
+import { DecoyAuthMark } from '@/components/DecoyAuthLogo';
 import { FluidItem, FluidPage } from '@/components/MotionPrimitives';
 import { useLanguage, type Language } from '@/i18n';
 import { fetchCurrentUser, tokenStore, type AuthUser } from '@/lib/api';
@@ -73,14 +74,17 @@ export function HomePage() {
             <div className="auth-body py-12 text-center text-[#CBD5E1]">{t.verifyingSession}</div>
           ) : (
             <div className="space-y-6">
-              <FluidItem delay={0.04} className="min-w-0">
-                <h1 className="auth-heading font-semibold text-white">
-                  {t.welcomePrefix}{' '}
-                  <span dir="ltr" className="inline-block">
-                    {user.username}
-                  </span>
-                </h1>
-                <p className="auth-body mt-1 text-[#CBD5E1]">{t.homeSubtitle}</p>
+              <FluidItem delay={0.04} className="flex items-center gap-3.5 min-w-0">
+                <DecoyAuthMark variant="tile" decorative className="h-11 shrink-0" />
+                <div className="min-w-0">
+                  <h1 className="auth-heading font-semibold text-white">
+                    {t.welcomePrefix}{' '}
+                    <span dir="ltr" className="inline-block">
+                      {user.username}
+                    </span>
+                  </h1>
+                  <p className="auth-body mt-1 text-[#CBD5E1]">{t.homeSubtitle}</p>
+                </div>
               </FluidItem>
 
               <FluidItem
