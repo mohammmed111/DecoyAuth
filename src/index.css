@@ -685,7 +685,7 @@
   }
 
   /* =====================================================================
-     Full-Viewport Responsive Dashboard (/dashboard — Flattened Anti-Slop Fit)
+     Balanced Responsive Dashboard (/dashboard — Architectural 1440px Grid)
      ===================================================================== */
   .dashboard-viewport {
     width: 100%;
@@ -694,34 +694,10 @@
     overflow-x: clip;
   }
 
-  .dashboard-shell {
-    padding-block: 10px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: var(--dash-gap);
-    min-height: 100dvh;
-  }
-
   .dashboard-navbar {
-    min-height: 50px;
-    padding-inline: clamp(0.85rem, 1.2vw, 1.2rem);
-    padding-block: 7px;
-  }
-
-  .dashboard-kpi-grid {
-    display: grid;
-    gap: var(--dash-gap);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dashboard-kpi-card {
-    padding: 12px 16px;
-    min-width: 0;
-    min-height: 70px;
-  }
-
-  .dashboard-middle-grid {
-    min-width: 0;
+    min-height: 52px;
+    padding-inline: clamp(0.9rem, 1.4vw, 1.35rem);
+    padding-block: 8px;
   }
 
   .dashboard-panel-head {
@@ -729,7 +705,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 11px 16px;
+    padding: 13px 18px;
     border-bottom: 1px solid var(--border-subtle);
     flex-shrink: 0;
   }
@@ -737,76 +713,34 @@
   .dashboard-chart-well {
     display: flex;
     flex-direction: column;
-    flex: 1 1 auto;
-    min-height: auto;
-    padding: 10px 16px 10px;
+    padding: 14px 18px 12px;
     background-color: var(--surface-inner);
   }
 
   .dashboard-chart-box {
     width: 100%;
-    height: 215px;
+    flex: 1 1 0;
     min-height: 150px;
-    flex-shrink: 0;
   }
 
   .dashboard-alerts-scroll {
-    max-height: 280px;
+    max-height: 320px;
     overflow-y: auto;
     overflow-x: hidden;
     background-color: var(--surface-inner);
   }
 
-  /* Audit table sizes naturally to its rows; scrolls only once rows exceed 460px */
+  /* Table well feels grounded at min-height 220px and scrolls naturally above 460px */
   .dashboard-table-scroll {
-    height: auto;
+    min-height: 220px;
     max-height: 460px;
     overflow-y: auto;
     overflow-x: auto;
     background-color: var(--surface-inner);
   }
 
-  /* Tablet (768px - 1023px) */
-  @media (min-width: 768px) and (max-width: 1023px) {
-    .dashboard-kpi-grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .dashboard-chart-box {
-      height: 250px;
-    }
-
-    .dashboard-alerts-scroll {
-      max-height: 260px;
-    }
-  }
-
-  /* Desktop (>= 1024px): natural document flow — no viewport-locked heights, no stretched voids */
+  /* Desktop (>= 1024px): Breach Alerts stretches cleanly beside lg:h-[350px] Chart Card */
   @media (min-width: 1024px) {
-    .dashboard-shell {
-      padding-block: 12px 16px;
-    }
-
-    .dashboard-kpi-grid {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-
-    .dashboard-kpi-card {
-      min-height: 76px;
-      padding: 12px 16px;
-    }
-  }
-
-  /* Wide desktop (>= 1280px): 7/5 split; chart card sets the row height, alerts scroll inside it */
-  @media (min-width: 1280px) {
-    .dashboard-middle-grid {
-      align-items: stretch;
-    }
-
-    .dashboard-chart-box {
-      height: clamp(220px, 23vh, 280px);
-    }
-
     .dashboard-alerts-scroll {
       flex: 1 1 0;
       min-height: 0;

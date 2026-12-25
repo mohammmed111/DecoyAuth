@@ -212,8 +212,8 @@ export function SecurityOperationsPanel({
 
   return (
     <div className="relative flex flex-col">
-      {/* Flattened Solid Toolbar Bar (Fluid Search & Responsive Tabs — Zero Dead Gaps) */}
-      <div className="flex shrink-0 flex-col gap-2.5 border-b border-white/[0.085] bg-[#0E101B] px-3.5 py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:px-4">
+      {/* Flattened Solid Toolbar Bar — 4 Tabs on Start Side, Search + Filter Grouped on End Side */}
+      <div className="flex shrink-0 flex-col gap-3 border-b border-white/[0.085] bg-[#0E101B] px-4 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div
           role="tablist"
           aria-label={t.tabsAriaLabel}
@@ -263,9 +263,9 @@ export function SecurityOperationsPanel({
           })}
         </div>
 
-        {/* Fluid Search + Solid Elastic Filter Pill */}
-        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:flex-1 lg:justify-end">
-          <div className="relative w-full min-w-0 sm:min-w-[240px] sm:flex-1 lg:max-w-xl 2xl:max-w-2xl">
+        {/* End-Grouped Search Input (w-full sm:w-72 lg:w-80) + Elastic All/Banned Toggle */}
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:justify-end">
+          <div className="relative w-full min-w-0 sm:w-72 lg:w-80">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 start-2.5 z-10 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]"
@@ -358,29 +358,22 @@ export function SecurityOperationsPanel({
             exit={reduced ? { opacity: 0 } : { opacity: 0, x: -slideOffset * 0.6 }}
             transition={{ duration: reduced ? 0.12 : 0.2, ease: FLUID_EASE }}
           >
-            {/* TAB 1: BREACHES — Balanced Proportional Columns (15 / 14 / 14 / 42 / 15) */}
+            {/* TAB 1: BREACHES — Compact Fitted Side Columns + Flexible Wrapping Details */}
             {activeTab === 'breaches' && (
-              <table className="bento-table-text w-full min-w-[680px] table-fixed border-collapse text-start">
-                <colgroup>
-                  <col className="w-[15%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[42%]" />
-                  <col className="w-[15%]" />
-                </colgroup>
+              <table className="bento-table-text w-full min-w-[640px] table-auto border-collapse text-start">
                 <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
                   <tr>
-                    <th className="px-4 py-2.5 text-start font-semibold whitespace-nowrap">{t.colTime}</th>
-                    <th className="px-4 py-2.5 text-start font-semibold whitespace-nowrap">{t.colUser}</th>
-                    <th className="px-4 py-2.5 text-start font-semibold whitespace-nowrap">{t.colIp}</th>
-                    <th className="px-4 py-2.5 text-start font-semibold">{t.colDetails}</th>
-                    <th className="px-4 py-2.5 text-end font-semibold whitespace-nowrap">{t.colStatus}</th>
+                    <th className="w-[1%] px-4 py-3 text-start font-semibold whitespace-nowrap">{t.colTime}</th>
+                    <th className="w-[1%] px-4 py-3 text-start font-semibold whitespace-nowrap">{t.colUser}</th>
+                    <th className="w-[1%] px-4 py-3 text-start font-semibold whitespace-nowrap">{t.colIp}</th>
+                    <th className="w-full min-w-[240px] px-4 py-3 text-start font-semibold">{t.colDetails}</th>
+                    <th className="w-[1%] px-4 py-3 text-end font-semibold whitespace-nowrap">{t.colStatus}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06]">
                   {breachEvents.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-[#CBD5E1]">
+                      <td colSpan={5} className="px-4 py-14 text-center text-[#CBD5E1]">
                         <div className="flex flex-col items-center gap-1.5">
                           <ShieldCheck aria-hidden="true" className="h-5 w-5 text-[#C084FC]" />
                           <span>{t.noBreachLogs}</span>
@@ -397,30 +390,29 @@ export function SecurityOperationsPanel({
                         <tr
                           key={ev.id}
                           className="transition-colors hover:bg-[#131624]"
-                          title={displayDetails}
                         >
-                          <td className="truncate px-4 py-2.5 whitespace-nowrap text-[#94A3B8]">
+                          <td className="w-[1%] px-4 py-3.5 align-middle whitespace-nowrap text-[#94A3B8]">
                             <span className="fluid-caption tabular inline-block font-mono">
                               {formatShortTime(ev.created_at, lang)}
                             </span>
                           </td>
-                          <td className="truncate px-4 py-2.5 font-semibold whitespace-nowrap text-white">
+                          <td className="w-[1%] px-4 py-3.5 align-middle font-semibold whitespace-nowrap text-white">
                             <span dir="ltr" className="inline-block">
                               {ev.username}
                             </span>
                           </td>
-                          <td className="truncate px-4 py-2.5 whitespace-nowrap text-[#E2E8F0]">
+                          <td className="w-[1%] px-4 py-3.5 align-middle whitespace-nowrap text-[#E2E8F0]">
                             <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
                               {ev.ip_address}
                             </span>
                           </td>
                           <td
                             dir="auto"
-                            className="truncate px-4 py-2.5 text-start text-[#CBD5E1]"
+                            className="w-full min-w-[240px] px-4 py-3.5 text-start align-middle leading-relaxed whitespace-normal text-[#CBD5E1]"
                           >
                             {displayDetails}
                           </td>
-                          <td className="px-4 py-2.5 text-end whitespace-nowrap">
+                          <td className="w-[1%] px-4 py-3.5 text-end align-middle whitespace-nowrap">
                             <span
                               className={`fluid-badge px-2.5 py-0.5 ${
                                 stillBanned ? 'pill-alert' : 'pill-primary'
@@ -442,29 +434,22 @@ export function SecurityOperationsPanel({
               </table>
             )}
 
-            {/* TAB 2: LOGINS — Balanced Proportional Columns (15 / 14 / 14 / 42 / 15) */}
+            {/* TAB 2: LOGINS — Compact Fitted Side Columns + Flexible Wrapping Details */}
             {activeTab === 'logins' && (
-              <table className="bento-table-text w-full min-w-[680px] table-fixed border-collapse text-start">
-                <colgroup>
-                  <col className="w-[15%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[42%]" />
-                  <col className="w-[15%]" />
-                </colgroup>
+              <table className="bento-table-text w-full min-w-[640px] table-auto border-collapse text-start">
                 <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
                   <tr>
-                    <th className="px-4 py-2.5 text-start font-semibold whitespace-nowrap">{t.colTime}</th>
-                    <th className="px-4 py-2.5 text-start font-semibold whitespace-nowrap">{t.colUser}</th>
-                    <th className="px-4 py-2.5 text-start font-semibold whitespace-nowrap">{t.colIp}</th>
-                    <th className="px-4 py-2.5 text-start font-semibold">{t.colDetails}</th>
-                    <th className="px-4 py-2.5 text-end font-semibold whitespace-nowrap">{t.colStatus}</th>
+                    <th className="w-[1%] px-4 py-3 text-start font-semibold whitespace-nowrap">{t.colTime}</th>
+                    <th className="w-[1%] px-4 py-3 text-start font-semibold whitespace-nowrap">{t.colUser}</th>
+                    <th className="w-[1%] px-4 py-3 text-start font-semibold whitespace-nowrap">{t.colIp}</th>
+                    <th className="w-full min-w-[240px] px-4 py-3 text-start font-semibold">{t.colDetails}</th>
+                    <th className="w-[1%] px-4 py-3 text-end font-semibold whitespace-nowrap">{t.colStatus}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06]">
                   {loginEvents.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-[#CBD5E1]">
+                      <td colSpan={5} className="px-4 py-14 text-center text-[#CBD5E1]">
                         {t.noLoginLogs}
                       </td>
                     </tr>
@@ -475,30 +460,29 @@ export function SecurityOperationsPanel({
                         <tr
                           key={ev.id}
                           className="transition-colors hover:bg-[#131624]"
-                          title={ev.details}
                         >
-                          <td className="truncate px-4 py-2.5 whitespace-nowrap text-[#94A3B8]">
+                          <td className="w-[1%] px-4 py-3.5 align-middle whitespace-nowrap text-[#94A3B8]">
                             <span className="fluid-caption tabular inline-block font-mono">
                               {formatShortTime(ev.created_at, lang)}
                             </span>
                           </td>
-                          <td className="truncate px-4 py-2.5 font-semibold whitespace-nowrap text-white">
+                          <td className="w-[1%] px-4 py-3.5 align-middle font-semibold whitespace-nowrap text-white">
                             <span dir="ltr" className="inline-block">
                               {ev.username}
                             </span>
                           </td>
-                          <td className="truncate px-4 py-2.5 whitespace-nowrap text-[#E2E8F0]">
+                          <td className="w-[1%] px-4 py-3.5 align-middle whitespace-nowrap text-[#E2E8F0]">
                             <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
                               {ev.ip_address}
                             </span>
                           </td>
                           <td
                             dir="auto"
-                            className="truncate px-4 py-2.5 text-start text-[#CBD5E1]"
+                            className="w-full min-w-[240px] px-4 py-3.5 text-start align-middle leading-relaxed whitespace-normal text-[#CBD5E1]"
                           >
                             {ev.details}
                           </td>
-                          <td className="px-4 py-2.5 text-end whitespace-nowrap">
+                          <td className="w-[1%] px-4 py-3.5 text-end align-middle whitespace-nowrap">
                             <span
                               className={`inline-flex items-center gap-1.5 font-medium ${
                                 isSuccess ? 'text-white' : 'text-[#94A3B8]'
@@ -520,21 +504,21 @@ export function SecurityOperationsPanel({
               </table>
             )}
 
-            {/* TAB 3: REGISTRATIONS — Proportional Columns (Desktop 22/26/24/28, Mobile 44/56) */}
+            {/* TAB 3: REGISTRATIONS — Balanced Content Columns */}
             {activeTab === 'registrations' && (
-              <table className="bento-table-text w-full table-fixed border-collapse text-start sm:min-w-[560px]">
+              <table className="bento-table-text w-full table-auto border-collapse text-start sm:min-w-[540px]">
                 <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
                   <tr>
-                    <th className="hidden px-4 py-2.5 text-start font-semibold whitespace-nowrap sm:table-cell sm:w-[22%]">
+                    <th className="hidden px-4 py-3 text-start font-semibold whitespace-nowrap sm:table-cell">
                       {t.colTime}
                     </th>
-                    <th className="w-[42%] px-3 py-2.5 text-start font-semibold whitespace-nowrap sm:w-[26%] sm:px-4">
+                    <th className="px-4 py-3 text-start font-semibold whitespace-nowrap">
                       {t.colUser}
                     </th>
-                    <th className="hidden px-4 py-2.5 text-start font-semibold whitespace-nowrap sm:table-cell sm:w-[24%]">
+                    <th className="hidden px-4 py-3 text-start font-semibold whitespace-nowrap sm:table-cell">
                       {t.colIp}
                     </th>
-                    <th className="w-[58%] px-3 py-2.5 text-end font-semibold whitespace-nowrap sm:w-[28%] sm:px-4">
+                    <th className="w-[1%] px-4 py-3 text-end font-semibold whitespace-nowrap">
                       {t.colProtection}
                     </th>
                   </tr>
@@ -542,7 +526,7 @@ export function SecurityOperationsPanel({
                 <tbody className="divide-y divide-white/[0.06]">
                   {registrationEvents.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-[#CBD5E1]">
+                      <td colSpan={4} className="px-4 py-14 text-center text-[#CBD5E1]">
                         {t.noRegistrationLogs}
                       </td>
                     </tr>
@@ -554,24 +538,23 @@ export function SecurityOperationsPanel({
                         <tr
                           key={ev.id}
                           className="transition-colors hover:bg-[#131624]"
-                          title={ev.details}
                         >
-                          <td className="hidden truncate px-4 py-2.5 whitespace-nowrap text-[#94A3B8] sm:table-cell">
+                          <td className="hidden px-4 py-3.5 whitespace-nowrap text-[#94A3B8] sm:table-cell">
                             <span className="fluid-caption tabular inline-block font-mono">
                               {formatShortTime(ev.created_at, lang)}
                             </span>
                           </td>
-                          <td className="truncate px-3 py-2.5 font-semibold whitespace-nowrap text-white sm:px-4">
+                          <td className="px-4 py-3.5 font-semibold whitespace-nowrap text-white">
                             <span dir="ltr" className="inline-block">
                               {ev.username}
                             </span>
                           </td>
-                          <td className="hidden truncate px-4 py-2.5 whitespace-nowrap text-[#E2E8F0] sm:table-cell">
+                          <td className="hidden px-4 py-3.5 whitespace-nowrap text-[#E2E8F0] sm:table-cell">
                             <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
                               {ev.ip_address}
                             </span>
                           </td>
-                          <td className="px-2.5 py-2.5 text-end whitespace-nowrap sm:px-4">
+                          <td className="w-[1%] px-4 py-3.5 text-end whitespace-nowrap">
                             <span
                               className={`fluid-badge px-2.5 py-0.5 ${
                                 initialized ? 'pill-primary' : 'pill-neutral'
@@ -593,21 +576,21 @@ export function SecurityOperationsPanel({
               </table>
             )}
 
-            {/* TAB 4: USERS & BANNED — Balanced 28 / 28 / 22 / 22 Columns + Guaranteed 0px CLS */}
+            {/* TAB 4: USERS & BANNED — Balanced Columns + Guaranteed 0px CLS on 2-Step Action */}
             {activeTab === 'users' && (
-              <table className="bento-table-text w-full table-fixed border-collapse text-start sm:min-w-[540px]">
+              <table className="bento-table-text w-full table-auto border-collapse text-start sm:min-w-[540px]">
                 <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
                   <tr>
-                    <th className="w-auto px-3 py-2.5 text-start font-semibold whitespace-nowrap sm:w-[28%] sm:px-4">
+                    <th className="px-3 py-3 text-start font-semibold whitespace-nowrap sm:px-4">
                       {t.colUser}
                     </th>
-                    <th className="hidden px-4 py-2.5 text-start font-semibold whitespace-nowrap sm:table-cell sm:w-[28%]">
+                    <th className="hidden px-4 py-3 text-start font-semibold whitespace-nowrap sm:table-cell">
                       {t.colJoined}
                     </th>
-                    <th className="w-[88px] px-2 py-2.5 text-start font-semibold whitespace-nowrap sm:w-[22%] sm:px-4">
+                    <th className="w-[104px] min-w-[104px] px-2.5 py-3 text-start font-semibold whitespace-nowrap sm:w-[136px] sm:min-w-[136px] sm:px-4">
                       {t.colStatus}
                     </th>
-                    <th className="w-[154px] px-2.5 py-2.5 text-end font-semibold whitespace-nowrap sm:w-[22%] sm:px-4">
+                    <th className="w-[152px] min-w-[152px] px-3 py-3 text-end font-semibold whitespace-nowrap sm:w-[176px] sm:min-w-[176px] sm:px-4">
                       {t.colAction}
                     </th>
                   </tr>
@@ -615,7 +598,7 @@ export function SecurityOperationsPanel({
                 <tbody className="divide-y divide-white/[0.06]">
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-4 py-8 text-center text-[#CBD5E1]">
+                      <td colSpan={4} className="px-4 py-14 text-center text-[#CBD5E1]">
                         {t.noUsersYet}
                       </td>
                     </tr>
@@ -647,17 +630,17 @@ export function SecurityOperationsPanel({
 
                       return (
                         <tr key={user.id} className="transition-colors hover:bg-[#131624]">
-                          <td className="truncate px-3 py-2.5 sm:px-4">
+                          <td className="max-w-[120px] truncate px-3 py-3.5 sm:max-w-none sm:px-4">
                             <span dir="ltr" className="inline-block font-semibold text-white">
                               {user.username}
                             </span>
                           </td>
-                          <td className="hidden truncate px-4 py-2.5 whitespace-nowrap text-[#94A3B8] sm:table-cell">
+                          <td className="hidden px-4 py-3.5 whitespace-nowrap text-[#94A3B8] sm:table-cell">
                             <span className="fluid-caption tabular inline-block font-mono">
                               {formatShortTime(user.created_at, lang)}
                             </span>
                           </td>
-                          <td className="px-2 py-2.5 whitespace-nowrap sm:px-4">
+                          <td className="w-[104px] min-w-[104px] px-2.5 py-3.5 whitespace-nowrap sm:w-[136px] sm:min-w-[136px] sm:px-4">
                             <span
                               className={`fluid-badge px-2.5 py-0.5 ${
                                 user.is_banned ? 'pill-alert' : 'pill-primary'
@@ -671,7 +654,7 @@ export function SecurityOperationsPanel({
                               <span>{user.is_banned ? t.statusBanned : t.statusActive}</span>
                             </span>
                           </td>
-                          <td className="px-2.5 py-2.5 text-end whitespace-nowrap sm:px-4">
+                          <td className="w-[152px] min-w-[152px] px-3 py-3.5 text-end whitespace-nowrap sm:w-[176px] sm:min-w-[176px] sm:px-4">
                             <motion.button
                               type="button"
                               layout={!reduced}

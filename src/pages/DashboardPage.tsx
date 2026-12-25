@@ -172,7 +172,7 @@ export function DashboardPage() {
       icon: Users,
       iconColor: 'text-[#94A3B8]',
       isAlertVal: false,
-      spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
+      spanClass: 'col-span-1',
     },
     {
       label: t.kpiRegistrations,
@@ -180,7 +180,7 @@ export function DashboardPage() {
       icon: UserPlus,
       iconColor: 'text-[#C084FC]',
       isAlertVal: false,
-      spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
+      spanClass: 'col-span-1',
     },
     {
       label: t.kpiSuccessfulLogins,
@@ -188,7 +188,7 @@ export function DashboardPage() {
       icon: LogIn,
       iconColor: 'text-[#C084FC]',
       isAlertVal: false,
-      spanClass: 'col-span-1 md:col-span-2 lg:col-span-1',
+      spanClass: 'col-span-1',
     },
     {
       label: t.kpiDetectedBreaches,
@@ -196,7 +196,7 @@ export function DashboardPage() {
       icon: ShieldAlert,
       iconColor: (kpis?.detected_breaches ?? 0) > 0 ? 'text-[#F87171]' : 'text-[#94A3B8]',
       isAlertVal: (kpis?.detected_breaches ?? 0) > 0,
-      spanClass: 'col-span-1 md:col-span-3 lg:col-span-1',
+      spanClass: 'col-span-1',
     },
     {
       label: t.kpiBannedAccounts,
@@ -204,13 +204,13 @@ export function DashboardPage() {
       icon: Ban,
       iconColor: (kpis?.banned_accounts ?? 0) > 0 ? 'text-[#F87171]' : 'text-[#94A3B8]',
       isAlertVal: (kpis?.banned_accounts ?? 0) > 0,
-      spanClass: 'col-span-2 md:col-span-3 lg:col-span-1',
+      spanClass: 'col-span-2 sm:col-span-1',
     },
   ];
 
   return (
     <FluidPage className="dashboard-viewport text-[#F8FAFC]">
-      <div className="dashboard-shell w-full max-w-none px-4 sm:px-6 lg:px-8 xl:px-10">
+      <div className="mx-auto w-full max-w-[1440px] space-y-5 px-5 py-6 sm:px-6 lg:space-y-6 lg:px-8">
         {/* 1. Top Adaptive SOC Navbar */}
         <FluidItem delay={0.015} className="shrink-0">
           <header className="bento-card dashboard-navbar flex w-full items-center justify-between gap-2">
@@ -271,13 +271,16 @@ export function DashboardPage() {
           </div>
         )}
 
-        {/* 2. Top 5 KPI Cards Row — Rolling Counters, Balanced Icon+Label Pairing, 100% Solid Opaque Hover */}
-        <section aria-label="Key security metrics" className="dashboard-kpi-grid">
+        {/* 2. Top 5 KPI Cards Row — Rolling Counters, Balanced Architectural Proportions */}
+        <section
+          aria-label="Key security metrics"
+          className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
+        >
           {topKpis.map((item, idx) => {
             const Icon = item.icon;
             return (
               <FluidItem key={item.label} delay={0.035 + idx * 0.025} className={item.spanClass}>
-                <div className="bento-card dashboard-kpi-card flex h-full flex-col justify-center gap-2">
+                <div className="bento-card flex h-full min-w-0 flex-col justify-between gap-2.5 p-4 lg:p-5">
                   <div className="flex items-center gap-2">
                     <Icon aria-hidden="true" className={`h-[15px] w-[15px] shrink-0 ${item.iconColor}`} />
                     <p className="fluid-caption truncate font-medium text-[#CBD5E1]">{item.label}</p>
@@ -289,7 +292,7 @@ export function DashboardPage() {
                     />
                   ) : (
                     <p
-                      className={`fluid-kpi font-semibold ${
+                      className={`tabular text-2xl leading-tight font-semibold tracking-[-0.03em] rtl:tracking-normal lg:text-[28px] ${
                         item.isAlertVal ? 'text-[#F87171]' : 'text-white'
                       }`}
                     >
@@ -303,9 +306,9 @@ export function DashboardPage() {
         </section>
 
         {/* 3. Middle Section: Security Activity Chart (7/12) + Real-Time Breach Alerts (5/12) */}
-        <div className="dashboard-middle-grid grid grid-cols-1 gap-[var(--dash-gap)] xl:grid-cols-12">
-          {/* Security Activity Chart — Single Purposeful Header, Flattened Recessed Chart Well */}
-          <FluidItem delay={0.12} className="flex min-h-0 flex-col xl:col-span-7">
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+          {/* Security Activity Chart — High-Amplitude Proportioned Chart Well */}
+          <FluidItem delay={0.12} className="flex min-h-0 flex-col lg:col-span-7">
             <section className="bento-card bento-card-aurora flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
@@ -316,14 +319,14 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="dashboard-chart-well">
+              <div className="dashboard-chart-well h-[320px] lg:h-[350px]">
                 <GlowLineChart data={overview?.analytics ?? []} loading={isInitialLoading} />
               </div>
             </section>
           </FluidItem>
 
-          {/* Real-Time Breach Alerts Feed — Single Purposeful Header, Solid Opaque Alert Rows */}
-          <FluidItem delay={0.16} className="flex min-h-0 flex-col xl:col-span-5">
+          {/* Real-Time Breach Alerts Feed — Height-Aligned With Chart Card */}
+          <FluidItem delay={0.16} className="flex min-h-0 flex-col lg:col-span-5">
             <section className="bento-card relative flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
@@ -366,7 +369,7 @@ export function DashboardPage() {
                 </span>
               </div>
 
-              <div className="dashboard-alerts-scroll dark-scroll space-y-2 p-3">
+              <div className="dashboard-alerts-scroll dark-scroll space-y-2.5 p-4">
                 {isInitialLoading ? (
                   <div className="space-y-2" aria-busy="true" aria-label={t.loadingTelemetry}>
                     <div className="h-[74px] animate-pulse rounded-[9px] bg-[#16192A] motion-reduce:animate-none" />
