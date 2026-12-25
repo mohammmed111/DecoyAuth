@@ -209,8 +209,8 @@ export function DashboardPage() {
   ];
 
   return (
-    <FluidPage className="dashboard-viewport text-[#F8FAFC]">
-      <div className="mx-auto w-full max-w-[1440px] space-y-5 px-5 py-6 sm:px-6 lg:space-y-6 lg:px-8">
+    <FluidPage className="dashboard-viewport flex w-full flex-col text-[#F8FAFC] lg:h-[100dvh] lg:overflow-hidden">
+      <div className="mx-auto flex min-h-0 w-full max-w-[min(1760px,92vw)] flex-1 flex-col gap-3 px-4 py-3 sm:px-6 lg:py-3.5">
         {/* 1. Top Adaptive SOC Navbar */}
         <FluidItem delay={0.015} className="shrink-0">
           <header className="bento-card dashboard-navbar flex w-full items-center justify-between gap-2">
@@ -271,16 +271,16 @@ export function DashboardPage() {
           </div>
         )}
 
-        {/* 2. Top 5 KPI Cards Row — Rolling Counters, Balanced Architectural Proportions */}
+        {/* 2. Top 5 KPI Cards Row — Tight Cockpit Proportions */}
         <section
           aria-label="Key security metrics"
-          className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"
+          className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
         >
           {topKpis.map((item, idx) => {
             const Icon = item.icon;
             return (
               <FluidItem key={item.label} delay={0.035 + idx * 0.025} className={item.spanClass}>
-                <div className="bento-card flex h-full min-w-0 flex-col justify-between gap-2.5 p-4 lg:p-5">
+                <div className="bento-card flex h-full min-w-0 flex-col justify-between gap-1.5 p-3 lg:p-3.5">
                   <div className="flex items-center gap-2">
                     <Icon aria-hidden="true" className={`h-[15px] w-[15px] shrink-0 ${item.iconColor}`} />
                     <p className="fluid-caption truncate font-medium text-[#CBD5E1]">{item.label}</p>
@@ -292,7 +292,7 @@ export function DashboardPage() {
                     />
                   ) : (
                     <p
-                      className={`tabular text-2xl leading-tight font-semibold tracking-[-0.03em] rtl:tracking-normal lg:text-[28px] ${
+                      className={`tabular text-xl leading-tight font-semibold tracking-[-0.025em] rtl:tracking-normal lg:text-2xl ${
                         item.isAlertVal ? 'text-[#F87171]' : 'text-white'
                       }`}
                     >
@@ -306,8 +306,8 @@ export function DashboardPage() {
         </section>
 
         {/* 3. Middle Section: Security Activity Chart (7/12) + Real-Time Breach Alerts (5/12) */}
-        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
-          {/* Security Activity Chart — High-Amplitude Proportioned Chart Well */}
+        <div className="grid shrink-0 grid-cols-1 items-stretch gap-3.5 lg:h-[clamp(210px,29vh,280px)] lg:grid-cols-12">
+          {/* Security Activity Chart */}
           <FluidItem delay={0.12} className="flex min-h-0 flex-col lg:col-span-7">
             <section className="bento-card bento-card-aurora flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
@@ -319,13 +319,13 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="dashboard-chart-well h-[320px] lg:h-[350px]">
+              <div className="dashboard-chart-well h-[270px] sm:h-[300px] lg:h-auto lg:min-h-0 lg:flex-1">
                 <GlowLineChart data={overview?.analytics ?? []} loading={isInitialLoading} />
               </div>
             </section>
           </FluidItem>
 
-          {/* Real-Time Breach Alerts Feed — Height-Aligned With Chart Card */}
+          {/* Real-Time Breach Alerts Feed — Tightly Proportioned Beside Chart */}
           <FluidItem delay={0.16} className="flex min-h-0 flex-col lg:col-span-5">
             <section className="bento-card relative flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
@@ -369,7 +369,7 @@ export function DashboardPage() {
                 </span>
               </div>
 
-              <div className="dashboard-alerts-scroll dark-scroll space-y-2.5 p-4">
+              <div className="dashboard-alerts-scroll dark-scroll space-y-2 p-3">
                 {isInitialLoading ? (
                   <div className="space-y-2" aria-busy="true" aria-label={t.loadingTelemetry}>
                     <div className="h-[74px] animate-pulse rounded-[9px] bg-[#16192A] motion-reduce:animate-none" />
@@ -441,9 +441,9 @@ export function DashboardPage() {
           </FluidItem>
         </div>
 
-        {/* 4. Bottom Section: Single Flattened Card for Audit Logs & Account Management */}
-        <FluidItem delay={0.2} className="flex flex-col">
-          <section className="bento-card flex flex-col overflow-hidden">
+        {/* 4. Bottom Section: Fills Exact Remaining Cockpit Height on lg+ */}
+        <FluidItem delay={0.2} className="flex flex-col lg:min-h-0 lg:flex-1">
+          <section className="bento-card flex flex-col overflow-hidden lg:min-h-0 lg:flex-1">
             <div className="dashboard-panel-head">
               <div className="flex min-w-0 items-center gap-2">
                 <SlidersHorizontal

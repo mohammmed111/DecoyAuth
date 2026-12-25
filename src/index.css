@@ -685,19 +685,18 @@
   }
 
   /* =====================================================================
-     Balanced Responsive Dashboard (/dashboard — Architectural 1440px Grid)
+     Single-Viewport Cockpit Dashboard (lg+ 100dvh Cockpit, Natural Mobile Scroll)
      ===================================================================== */
   .dashboard-viewport {
     width: 100%;
     min-height: 100dvh;
-    overflow-y: auto;
     overflow-x: clip;
   }
 
   .dashboard-navbar {
-    min-height: 52px;
-    padding-inline: clamp(0.9rem, 1.4vw, 1.35rem);
-    padding-block: 8px;
+    min-height: 46px;
+    padding-inline: clamp(0.85rem, 1.15vw, 1.15rem);
+    padding-block: 7px;
   }
 
   .dashboard-panel-head {
@@ -705,7 +704,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 13px 18px;
+    padding: 9px 16px;
     border-bottom: 1px solid var(--border-subtle);
     flex-shrink: 0;
   }
@@ -713,39 +712,43 @@
   .dashboard-chart-well {
     display: flex;
     flex-direction: column;
-    padding: 14px 18px 12px;
+    padding: 10px 16px 8px;
     background-color: var(--surface-inner);
   }
 
   .dashboard-chart-box {
     width: 100%;
     flex: 1 1 0;
-    min-height: 150px;
+    min-height: 112px;
   }
 
   .dashboard-alerts-scroll {
-    max-height: 320px;
+    max-height: 280px;
     overflow-y: auto;
     overflow-x: hidden;
     background-color: var(--surface-inner);
   }
 
-  /* Table well feels grounded at min-height 220px and scrolls naturally above 460px */
   .dashboard-table-scroll {
-    min-height: 220px;
-    max-height: 460px;
+    min-height: 190px;
+    max-height: 420px;
     overflow-y: auto;
     overflow-x: auto;
     background-color: var(--surface-inner);
   }
 
-  /* Desktop (>= 1024px): Breach Alerts stretches cleanly beside lg:h-[350px] Chart Card */
+  /* Desktop (lg+ >= 1024px): Audit card & alerts scroll internally inside 100dvh cockpit */
   @media (min-width: 1024px) {
     .dashboard-alerts-scroll {
       flex: 1 1 0;
       min-height: 0;
       max-height: none;
-      contain: size;
+    }
+
+    .dashboard-table-scroll {
+      flex: 1 1 0;
+      min-height: 0;
+      max-height: none;
     }
   }
 
