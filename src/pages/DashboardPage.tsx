@@ -439,9 +439,9 @@ export function DashboardPage() {
           </FluidItem>
         </div>
 
-        {/* 4. Bottom Section: Slot capped to remaining cockpit height; card shrinks < 1800px, anchors to bottom >= 1800px */}
+        {/* 4. Bottom Section: Slot capped to remaining cockpit height; card hugs content cleanly up to max-h-full */}
         <FluidItem delay={0.2} className="dashboard-audit-slot flex flex-col lg:min-h-0 lg:flex-1">
-          <section className="bento-card dashboard-audit-card flex flex-col overflow-hidden lg:max-h-full lg:min-h-0">
+          <section className="bento-card dashboard-audit-card flex h-auto max-h-full min-h-0 flex-col overflow-hidden">
             <div className="dashboard-panel-head">
               <div className="flex min-w-0 items-center gap-2">
                 <IconSliders className="h-4 w-4 shrink-0 text-[#C084FC]" />

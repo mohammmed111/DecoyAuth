@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   IconAlertCircle,
@@ -23,6 +23,7 @@ import {
 
 type AdminTab = 'breaches' | 'logins' | 'registrations' | 'users';
 const TAB_ORDER: AdminTab[] = ['breaches', 'logins', 'registrations', 'users'];
+const HEIGHT_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface SecurityOperationsPanelProps {
   events: SecurityEvent[];
@@ -67,6 +68,70 @@ export function SecurityOperationsPanel({
   const confirmTimerRef = useRef<number | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
   const doneTimerRef = useRef<number | null>(null);
+  const scrollWrapRef = useRef<HTMLDivElement | null>(null);
+  const contentMeasureRef = useRef<HTMLDivElement | null>(null);
+  const [tableViewportHeight, setTableViewportHeight] = useState<number | null>(null);
+
+  const measureTableHeight = useCallback(() => {
+    const scrollEl = scrollWrapRef.current;
+    const contentEl = contentMeasureRef.current;
+    if (!scrollEl || !contentEl) return;
+
+    const rawContentH = Math.ceil(contentEl.offsetHeight);
+    if (rawContentH <= 16) return;
+
+    let maxAvailableH = 420;
+    if (window.innerWidth >= 1024) {
+      const slotEl = scrollEl.closest('.dashboard-audit-slot') as HTMLElement | null;
+      const cardEl = scrollEl.closest('.dashboard-audit-card') as HTMLElement | null;
+      if (slotEl) {
+        const headEl = cardEl?.querySelector('.dashboard-panel-head') as HTMLElement | null;
+        const toolbarEl = cardEl?.querySelector('.dashboard-ops-toolbar') as HTMLElement | null;
+        maxAvailableH = Math.max(
+          80,
+          slotEl.clientHeight - (headEl?.offsetHeight ?? 0) - (toolbarEl?.offsetHeight ?? 0) - 2
+        );
+      } else {
+        maxAvailableH = rawContentH;
+      }
+    }
+
+    const nextH = Math.min(rawContentH, maxAvailableH);
+    setTableViewportHeight(prev => (prev === nextH ? prev : nextH));
+  }, []);
+
+  useEffect(() => {
+    const scrollEl = scrollWrapRef.current;
+    const contentEl = contentMeasureRef.current;
+    if (!scrollEl || !contentEl) return;
+
+    const slotEl = scrollEl.closest('.dashboard-audit-slot') as HTMLElement | null;
+    const cardEl = scrollEl.closest('.dashboard-audit-card') as HTMLElement | null;
+    const toolbarEl = cardEl?.querySelector('.dashboard-ops-toolbar') as HTMLElement | null;
+
+    const ro = new ResizeObserver(() => {
+      measureTableHeight();
+    });
+    ro.observe(contentEl);
+    if (slotEl) ro.observe(slotEl);
+    if (toolbarEl) ro.observe(toolbarEl);
+
+    const rafId = window.requestAnimationFrame(measureTableHeight);
+    window.addEventListener('resize', measureTableHeight, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', measureTableHeight);
+      ro.disconnect();
+    };
+  }, [measureTableHeight]);
+
+  useEffect(() => {
+    if (scrollWrapRef.current) {
+      scrollWrapRef.current.scrollTop = 0;
+    }
+    const rafId = window.requestAnimationFrame(measureTableHeight);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [activeTab, search, bannedOnly, events.length, users.length, lang, measureTableHeight]);
 
   useEffect(() => {
     return () => {
@@ -364,19 +429,36 @@ export function SecurityOperationsPanel({
         )}
       </AnimatePresence>
 
-      {/* Flush Recessed Table Well (Shrinks to fit fewer rows, scrolls internally above max-h-full) */}
-      <div className="dashboard-table-scroll dark-scroll pb-1">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={activeTab}
-            role="tabpanel"
-            id={`ops-panel-${activeTab}`}
-            aria-labelledby={`ops-tab-${activeTab}`}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, x: slideOffset }}
-            animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, x: -slideOffset * 0.6 }}
-            transition={{ duration: reduced ? 0.12 : 0.2, ease: FLUID_EASE }}
-          >
+      {/* Flush Recessed Table Well — Smooth Fluid Morph Height Hugging Rows up to max-h-full */}
+      <motion.div
+        ref={scrollWrapRef}
+        className="dashboard-table-scroll dark-scroll"
+        initial={false}
+        animate={
+          reduced || tableViewportHeight === null ? undefined : { height: tableViewportHeight }
+        }
+        transition={{ duration: reduced ? 0 : 0.28, ease: HEIGHT_EASE }}
+      >
+        <div ref={contentMeasureRef} className="pb-1">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              role="tabpanel"
+              id={`ops-panel-${activeTab}`}
+              aria-labelledby={`ops-tab-${activeTab}`}
+              initial={reduced ? { opacity: 0 } : { opacity: 0, x: slideOffset }}
+              animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
+              exit={
+                reduced
+                  ? { opacity: 0 }
+                  : {
+                      opacity: 0,
+                      x: -slideOffset * 0.5,
+                      transition: { duration: 0.12, ease: FLUID_EASE },
+                    }
+              }
+              transition={{ duration: reduced ? 0.1 : 0.2, ease: FLUID_EASE }}
+            >
             {/* TAB 1: BREACHES — Tight Content-Fitted Side Columns + Flexible Wrapping Details */}
             {activeTab === 'breaches' && (
               <table className="dashboard-ops-table bento-table-text w-full min-w-[640px] table-auto border-collapse text-start">
@@ -715,9 +797,10 @@ export function SecurityOperationsPanel({
                 </tbody>
               </table>
             )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </motion.div>
     </div>
   );
 }

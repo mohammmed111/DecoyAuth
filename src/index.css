@@ -730,7 +730,7 @@
   }
 
   .dashboard-table-scroll {
-    min-height: 190px;
+    min-height: 0;
     max-height: 420px;
     overflow-y: auto;
     overflow-x: auto;
@@ -918,14 +918,14 @@
   }
 
   .dashboard-audit-card {
-    height: 100%;
-    max-height: none;
-    flex: 1 1 0;
+    height: auto;
+    max-height: 100%;
+    flex: 0 1 auto;
     min-height: 0;
   }
 
   .dashboard-ops-shell {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-height: 0;
   }
 
@@ -934,8 +934,9 @@
   }
 
   .dashboard-table-scroll {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-height: 0;
+    max-height: none;
     overflow-y: auto;
     padding-bottom: 0;
   }
