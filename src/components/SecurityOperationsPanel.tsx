@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Check, Search, ShieldCheck } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Search, ShieldCheck } from 'lucide-react';
+import { ELASTIC_SPRING, FLUID_EASE } from '@/components/MotionPrimitives';
 import { useLanguage, type Language } from '@/i18n';
 import {
   ApiError,
@@ -10,6 +12,7 @@ import {
 } from '@/lib/api';
 
 type AdminTab = 'breaches' | 'logins' | 'registrations' | 'users';
+const TAB_ORDER: AdminTab[] = ['breaches', 'logins', 'registrations', 'users'];
 
 interface SecurityOperationsPanelProps {
   events: SecurityEvent[];
@@ -40,7 +43,9 @@ export function SecurityOperationsPanel({
   onDataMutated,
 }: SecurityOperationsPanelProps) {
   const { lang, isRtl, t } = useLanguage();
+  const reduced = useReducedMotion();
   const [activeTab, setActiveTab] = useState<AdminTab>('breaches');
+  const [tabDir, setTabDir] = useState<1 | -1>(1);
   const [search, setSearch] = useState('');
   const [bannedOnly, setBannedOnly] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -60,6 +65,14 @@ export function SecurityOperationsPanel({
       if (doneTimerRef.current) window.clearTimeout(doneTimerRef.current);
     };
   }, []);
+
+  const selectTab = (nextTab: AdminTab) => {
+    if (nextTab === activeTab) return;
+    const prevIdx = TAB_ORDER.indexOf(activeTab);
+    const nextIdx = TAB_ORDER.indexOf(nextTab);
+    setTabDir(nextIdx >= prevIdx ? 1 : -1);
+    setActiveTab(nextTab);
+  };
 
   const normalizedQuery = search.trim().toLowerCase();
 
@@ -190,19 +203,21 @@ export function SecurityOperationsPanel({
 
     if (nextIdx !== null) {
       e.preventDefault();
-      setActiveTab(tabs[nextIdx].id);
+      selectTab(tabs[nextIdx].id);
       tabRefs.current[nextIdx]?.focus();
     }
   };
 
+  const slideOffset = (isRtl ? -1 : 1) * tabDir * 14;
+
   return (
-    <div className="bento-inner relative flex min-h-0 flex-1 flex-col p-[clamp(0.65rem,1vw,1rem)]">
+    <div className="bento-inner relative flex min-h-0 flex-1 flex-col p-[clamp(0.6rem,0.9vw,0.85rem)]">
       {/* Unified Toolbar: 2x2 Grid on Mobile (zero clipping), Single Row on md+ */}
-      <div className="flex shrink-0 flex-col gap-2 border-b border-white/[0.07] pb-2.5 md:flex-row md:items-center md:justify-between">
+      <div className="flex shrink-0 flex-col gap-2 border-b border-white/[0.09] pb-2 md:flex-row md:items-center md:justify-between">
         <div
           role="tablist"
           aria-label={t.tabsAriaLabel}
-          className="grid grid-cols-2 gap-1.5 md:flex md:items-center md:gap-1"
+          className="grid grid-cols-2 gap-1 rounded-[10px] border border-white/[0.12] bg-white/[0.03] p-0.5 md:inline-flex md:items-center md:gap-1"
         >
           {tabs.map((tab, idx) => {
             const active = activeTab === tab.id;
@@ -218,21 +233,27 @@ export function SecurityOperationsPanel({
                 aria-selected={active}
                 aria-controls={`ops-panel-${tab.id}`}
                 tabIndex={active ? 0 : -1}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => selectTab(tab.id)}
                 onKeyDown={e => handleTabKeyDown(e, idx)}
-                className={`fluid-caption inline-flex min-h-[32px] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 font-medium whitespace-nowrap transition-colors sm:gap-1.5 sm:px-2.5 md:shrink-0 ${
-                  active
-                    ? 'border border-white/[0.14] bg-white/[0.09] text-white'
-                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+                className={`fluid-caption relative inline-flex min-h-[32px] min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 font-medium whitespace-nowrap transition-colors sm:px-2.5 md:shrink-0 ${
+                  active ? 'text-white' : 'text-[#CBD5E1] hover:text-white'
                 }`}
               >
-                <span className="truncate">{tab.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="ops-tab-pill"
+                    transition={ELASTIC_SPRING}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[7px] border border-[#C084FC]/50 bg-[#A855F7]/22"
+                  />
+                )}
+                <span className="relative z-10 truncate">{tab.label}</span>
                 <span
                   dir="ltr"
-                  className={`tabular shrink-0 rounded-md px-1.5 py-0.5 text-[0.7rem] leading-none ${
+                  className={`tabular relative z-10 shrink-0 rounded-[5px] px-1.5 py-0.5 font-mono text-[10.5px] leading-none ${
                     tab.alert
-                      ? 'bg-red-500/18 text-red-300'
-                      : 'bg-white/[0.06] text-slate-400'
+                      ? 'bg-[#EF4444]/24 text-[#FCA5A5]'
+                      : 'bg-white/[0.09] text-[#E2E8F0]'
                   }`}
                 >
                   {tab.count}
@@ -242,12 +263,12 @@ export function SecurityOperationsPanel({
           })}
         </div>
 
-        {/* Full-width Search on Mobile + Filter Pills Stacked Cleanly Below */}
+        {/* Search + Elastic Sliding Filter Pill */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center md:flex-nowrap">
-          <div className="relative w-full min-w-0 sm:flex-1 md:w-[clamp(190px,19vw,290px)] md:flex-none">
+          <div className="relative w-full min-w-0 sm:flex-1 md:w-[clamp(200px,19vw,280px)] md:flex-none">
             <Search
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 start-2.5 z-10 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute top-1/2 start-2.5 z-10 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]"
             />
             <input
               type="text"
@@ -255,385 +276,434 @@ export function SecurityOperationsPanel({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="glass-input fluid-caption min-h-[34px] py-1.5 ps-8 pe-2.5 sm:min-h-[32px]"
+              className="glass-input fluid-caption min-h-[32px] py-1.5 ps-8 pe-2.5"
             />
           </div>
 
           {activeTab === 'users' && (
-            <div className="flex w-full shrink-0 items-center gap-0.5 rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5 sm:w-auto">
-              <button
-                type="button"
-                aria-pressed={!bannedOnly}
-                onClick={() => setBannedOnly(false)}
-                className={`fluid-caption flex-1 cursor-pointer rounded-md px-2.5 py-1 font-medium whitespace-nowrap transition-colors sm:flex-none ${
-                  !bannedOnly
-                    ? 'bg-white/[0.1] text-white'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {t.filterAllUsers}
-              </button>
-              <button
-                type="button"
-                aria-pressed={bannedOnly}
-                onClick={() => setBannedOnly(true)}
-                className={`fluid-caption flex-1 cursor-pointer rounded-md px-2.5 py-1 font-medium whitespace-nowrap transition-colors sm:flex-none ${
-                  bannedOnly
-                    ? 'bg-red-500/20 text-red-200'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {t.filterBannedOnly}
-              </button>
+            <div
+              role="group"
+              aria-label="Filter users"
+              className="flex w-full shrink-0 items-center gap-0.5 rounded-lg border border-white/[0.12] bg-[#0A0C14] p-0.5 sm:w-auto"
+            >
+              {[
+                { key: 'all', active: !bannedOnly, label: t.filterAllUsers, onClick: () => setBannedOnly(false) },
+                { key: 'banned', active: bannedOnly, label: t.filterBannedOnly, onClick: () => setBannedOnly(true) },
+              ].map(opt => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={opt.active}
+                  onClick={opt.onClick}
+                  className={`fluid-caption relative flex-1 cursor-pointer rounded-md px-2.5 py-1 font-medium whitespace-nowrap transition-colors sm:flex-none ${
+                    opt.active ? 'text-white' : 'text-[#CBD5E1] hover:text-white'
+                  }`}
+                >
+                  {opt.active && (
+                    <motion.span
+                      layoutId="users-filter-pill"
+                      transition={ELASTIC_SPRING}
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 rounded-md border ${
+                        opt.key === 'banned'
+                          ? 'border-[#F87171]/55 bg-[#EF4444]/24'
+                          : 'border-[#C084FC]/50 bg-[#A855F7]/22'
+                      }`}
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              ))}
             </div>
           )}
         </div>
       </div>
 
       {/* Zero-CLS Live Action Feedback Toast Pill */}
-      <div
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className={`pointer-events-none absolute end-3 bottom-3 z-20 max-w-[calc(100%-1.5rem)] transition-opacity duration-150 ${
-          feedback ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
+      <AnimatePresence>
         {feedback && (
-          <div className="fluid-caption flex items-center gap-2 rounded-lg border border-white/[0.14] bg-[#0e101c]/95 px-3 py-1.5 text-slate-100 shadow-lg backdrop-blur-md">
-            <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                feedback.kind === 'ok' ? 'bg-emerald-400' : 'bg-red-500'
-              }`}
-            />
-            <span className="truncate">{feedback.text}</span>
-          </div>
+          <motion.div
+            key={feedback.text}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+            transition={{ duration: 0.2, ease: FLUID_EASE }}
+            className="pointer-events-none absolute end-3 bottom-3 z-20 max-w-[calc(100%-1.5rem)]"
+          >
+            <div className="fluid-caption flex items-center gap-2 rounded-lg border border-[#C084FC]/40 bg-[#0D0F17]/95 px-3 py-1.5 text-white shadow-xl backdrop-blur-md">
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  feedback.kind === 'ok' ? 'bg-[#C084FC]' : 'bg-[#F87171]'
+                }`}
+              />
+              <span className="truncate">{feedback.text}</span>
+            </div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
 
-      {/* Scrollable Table Container (Internal vertical + horizontal scroll) */}
-      <div
-        key={activeTab}
-        role="tabpanel"
-        id={`ops-panel-${activeTab}`}
-        aria-labelledby={`ops-tab-${activeTab}`}
-        className="dashboard-table-scroll dark-scroll tab-panel-fade mt-2.5 rounded-lg border border-white/[0.06] bg-white/[0.014]"
-      >
-        {/* TAB 1: BREACHES */}
-        {activeTab === 'breaches' && (
-          <table className="bento-table-text w-full min-w-[600px] border-collapse text-start">
-            <thead className="glass-table-head fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
-              <tr className="border-b border-white/[0.06]">
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
-                <th className="px-3 py-2 text-start font-medium">{t.colDetails}</th>
-                <th className="px-3 py-2 text-end font-medium whitespace-nowrap">{t.colStatus}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.045]">
-              {breachEvents.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                    <div className="flex flex-col items-center gap-1.5">
-                      <ShieldCheck aria-hidden="true" className="h-5 w-5 text-emerald-400/80" />
-                      <span>{t.noBreachLogs}</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                breachEvents.map(ev => {
-                  const acct = ev.user_id ? userById.get(ev.user_id) : undefined;
-                  const stillBanned = acct ? acct.is_banned : true;
-                  const displayDetails =
-                    lang === 'ar' ? t.breachAlertFormatted(ev.username) : ev.details;
-                  return (
-                    <tr
-                      key={ev.id}
-                      className="transition-colors hover:bg-white/[0.03]"
-                      title={displayDetails}
-                    >
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-400">
-                        <span className="fluid-caption tabular inline-block font-mono">
-                          {formatShortTime(ev.created_at, lang)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
-                        <span dir="ltr" className="inline-block">
-                          {ev.username}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
-                          {ev.ip_address}
-                        </span>
-                      </td>
-                      <td
-                        dir="auto"
-                        className="max-w-[360px] truncate px-3 py-2 text-start text-slate-400"
-                      >
-                        {displayDetails}
-                      </td>
-                      <td className="px-3 py-2 text-end whitespace-nowrap">
-                        <span
-                          className={`glass-pill fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
-                            stillBanned
-                              ? 'glass-badge-red border-red-500/25 bg-red-500/12 text-red-300'
-                              : 'glass-badge-green border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
-                          }`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              stillBanned ? 'bg-red-500' : 'bg-emerald-400'
-                            }`}
-                          />
-                          {stillBanned ? t.autoBannedBadge : t.accountRestoredBadge}
-                        </span>
+      {/* Scrollable Table Container with Directional Tab Transition */}
+      <div className="dashboard-table-scroll dark-scroll mt-2 rounded-[9px] border border-white/[0.11] bg-[#0A0C14]">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeTab}
+            role="tabpanel"
+            id={`ops-panel-${activeTab}`}
+            aria-labelledby={`ops-tab-${activeTab}`}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, x: slideOffset }}
+            animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, x: -slideOffset * 0.6 }}
+            transition={{ duration: reduced ? 0.12 : 0.22, ease: FLUID_EASE }}
+          >
+            {/* TAB 1: BREACHES */}
+            {activeTab === 'breaches' && (
+              <table className="bento-table-text w-full min-w-[600px] border-collapse text-start">
+                <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
+                  <tr className="border-b border-white/[0.11]">
+                    <th className="px-3.5 py-2 text-start font-semibold whitespace-nowrap">{t.colTime}</th>
+                    <th className="px-3.5 py-2 text-start font-semibold whitespace-nowrap">{t.colUser}</th>
+                    <th className="px-3.5 py-2 text-start font-semibold whitespace-nowrap">{t.colIp}</th>
+                    <th className="px-3.5 py-2 text-start font-semibold">{t.colDetails}</th>
+                    <th className="w-[132px] min-w-[132px] px-3.5 py-2 text-end font-semibold whitespace-nowrap">
+                      {t.colStatus}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {breachEvents.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-[#CBD5E1]">
+                        <div className="flex flex-col items-center gap-1.5">
+                          <ShieldCheck aria-hidden="true" className="h-5 w-5 text-[#C084FC]" />
+                          <span>{t.noBreachLogs}</span>
+                        </div>
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        )}
+                  ) : (
+                    breachEvents.map(ev => {
+                      const acct = ev.user_id ? userById.get(ev.user_id) : undefined;
+                      const stillBanned = acct ? acct.is_banned : true;
+                      const displayDetails =
+                        lang === 'ar' ? t.breachAlertFormatted(ev.username) : ev.details;
+                      return (
+                        <tr
+                          key={ev.id}
+                          className="transition-colors hover:bg-white/[0.04]"
+                          title={displayDetails}
+                        >
+                          <td className="px-3.5 py-2 whitespace-nowrap text-[#94A3B8]">
+                            <span className="fluid-caption tabular inline-block font-mono">
+                              {formatShortTime(ev.created_at, lang)}
+                            </span>
+                          </td>
+                          <td className="px-3.5 py-2 font-semibold whitespace-nowrap text-white">
+                            <span dir="ltr" className="inline-block">
+                              {ev.username}
+                            </span>
+                          </td>
+                          <td className="px-3.5 py-2 whitespace-nowrap text-[#E2E8F0]">
+                            <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                              {ev.ip_address}
+                            </span>
+                          </td>
+                          <td
+                            dir="auto"
+                            className="max-w-[440px] truncate px-3.5 py-2 text-start text-[#CBD5E1]"
+                          >
+                            {displayDetails}
+                          </td>
+                          <td className="w-[132px] min-w-[132px] px-3.5 py-2 text-end whitespace-nowrap">
+                            <span
+                              className={`fluid-badge px-2.5 py-0.5 ${
+                                stillBanned ? 'pill-alert' : 'pill-primary'
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  stillBanned ? 'bg-[#F87171]' : 'bg-[#C084FC]'
+                                }`}
+                              />
+                              {stillBanned ? t.autoBannedBadge : t.accountRestoredBadge}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            )}
 
-        {/* TAB 2: LOGINS */}
-        {activeTab === 'logins' && (
-          <table className="bento-table-text w-full min-w-[600px] border-collapse text-start">
-            <thead className="glass-table-head fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
-              <tr className="border-b border-white/[0.06]">
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
-                <th className="px-3 py-2 text-start font-medium">{t.colDetails}</th>
-                <th className="px-3 py-2 text-end font-medium whitespace-nowrap">{t.colStatus}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.045]">
-              {loginEvents.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                    {t.noLoginLogs}
-                  </td>
-                </tr>
-              ) : (
-                loginEvents.map(ev => {
-                  const isSuccess = ev.event_type === 'LOGIN_SUCCESS';
-                  return (
-                    <tr
-                      key={ev.id}
-                      className="transition-colors hover:bg-white/[0.03]"
-                      title={ev.details}
-                    >
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-400">
-                        <span className="fluid-caption tabular inline-block font-mono">
-                          {formatShortTime(ev.created_at, lang)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
-                        <span dir="ltr" className="inline-block">
-                          {ev.username}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
-                          {ev.ip_address}
-                        </span>
-                      </td>
-                      <td
-                        dir="auto"
-                        className="max-w-[340px] truncate px-3 py-2 text-start text-slate-400"
-                      >
-                        {ev.details}
-                      </td>
-                      <td className="px-3 py-2 text-end whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 text-slate-200">
-                          <span
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                              isSuccess ? 'bg-emerald-400' : 'bg-amber-400'
-                            }`}
-                          />
-                          <span className="font-medium">
-                            {isSuccess ? t.statusLoginSuccess : t.statusLoginFailed}
-                          </span>
-                        </span>
+            {/* TAB 2: LOGINS */}
+            {activeTab === 'logins' && (
+              <table className="bento-table-text w-full min-w-[600px] border-collapse text-start">
+                <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
+                  <tr className="border-b border-white/[0.11]">
+                    <th className="px-3.5 py-2 text-start font-semibold whitespace-nowrap">{t.colTime}</th>
+                    <th className="px-3.5 py-2 text-start font-semibold whitespace-nowrap">{t.colUser}</th>
+                    <th className="px-3.5 py-2 text-start font-semibold whitespace-nowrap">{t.colIp}</th>
+                    <th className="px-3.5 py-2 text-start font-semibold">{t.colDetails}</th>
+                    <th className="px-3.5 py-2 text-end font-semibold whitespace-nowrap">{t.colStatus}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {loginEvents.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-[#CBD5E1]">
+                        {t.noLoginLogs}
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        )}
-
-        {/* TAB 3: REGISTRATIONS */}
-        {activeTab === 'registrations' && (
-          <table className="bento-table-text w-full min-w-[540px] border-collapse text-start">
-            <thead className="glass-table-head fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
-              <tr className="border-b border-white/[0.06]">
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colTime}</th>
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colUser}</th>
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t.colIp}</th>
-                <th className="px-3 py-2 text-end font-medium whitespace-nowrap">
-                  {t.colProtection}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.045]">
-              {registrationEvents.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
-                    {t.noRegistrationLogs}
-                  </td>
-                </tr>
-              ) : (
-                registrationEvents.map(ev => {
-                  const user = ev.user_id ? userById.get(ev.user_id) : undefined;
-                  const initialized = user ? user.protection_initialized : true;
-                  return (
-                    <tr
-                      key={ev.id}
-                      className="transition-colors hover:bg-white/[0.03]"
-                      title={ev.details}
-                    >
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-400">
-                        <span className="fluid-caption tabular inline-block font-mono">
-                          {formatShortTime(ev.created_at, lang)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 font-medium whitespace-nowrap text-slate-100">
-                        <span dir="ltr" className="inline-block">
-                          {ev.username}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-slate-300">
-                        <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
-                          {ev.ip_address}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-end whitespace-nowrap">
-                        <span
-                          className={`glass-pill fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
-                            initialized
-                              ? 'glass-badge-violet border-violet-400/25 bg-violet-500/12 text-violet-200'
-                              : 'border-amber-400/25 bg-amber-500/12 text-amber-200'
-                          }`}
+                  ) : (
+                    loginEvents.map(ev => {
+                      const isSuccess = ev.event_type === 'LOGIN_SUCCESS';
+                      return (
+                        <tr
+                          key={ev.id}
+                          className="transition-colors hover:bg-white/[0.04]"
+                          title={ev.details}
                         >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              initialized ? 'bg-emerald-400' : 'bg-amber-400'
-                            }`}
-                          />
-                          {initialized ? t.protectionInitialized : t.protectionPending}
-                        </span>
+                          <td className="px-3.5 py-2 whitespace-nowrap text-[#94A3B8]">
+                            <span className="fluid-caption tabular inline-block font-mono">
+                              {formatShortTime(ev.created_at, lang)}
+                            </span>
+                          </td>
+                          <td className="px-3.5 py-2 font-semibold whitespace-nowrap text-white">
+                            <span dir="ltr" className="inline-block">
+                              {ev.username}
+                            </span>
+                          </td>
+                          <td className="px-3.5 py-2 whitespace-nowrap text-[#E2E8F0]">
+                            <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                              {ev.ip_address}
+                            </span>
+                          </td>
+                          <td
+                            dir="auto"
+                            className="max-w-[420px] truncate px-3.5 py-2 text-start text-[#CBD5E1]"
+                          >
+                            {ev.details}
+                          </td>
+                          <td className="px-3.5 py-2 text-end whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1.5 font-medium ${
+                                isSuccess ? 'text-white' : 'text-[#94A3B8]'
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                  isSuccess ? 'bg-[#C084FC]' : 'bg-[#94A3B8]'
+                                }`}
+                              />
+                              <span>{isSuccess ? t.statusLoginSuccess : t.statusLoginFailed}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {/* TAB 3: REGISTRATIONS */}
+            {activeTab === 'registrations' && (
+              <table className="bento-table-text w-full border-collapse text-start sm:min-w-[540px]">
+                <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
+                  <tr className="border-b border-white/[0.11]">
+                    <th className="hidden px-3.5 py-2 text-start font-semibold whitespace-nowrap sm:table-cell">
+                      {t.colTime}
+                    </th>
+                    <th className="px-2.5 py-2 text-start font-semibold whitespace-nowrap sm:px-3.5">
+                      {t.colUser}
+                    </th>
+                    <th className="hidden px-3.5 py-2 text-start font-semibold whitespace-nowrap sm:table-cell">
+                      {t.colIp}
+                    </th>
+                    <th className="px-2.5 py-2 text-end font-semibold whitespace-nowrap sm:px-3.5">
+                      {t.colProtection}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {registrationEvents.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-[#CBD5E1]">
+                        {t.noRegistrationLogs}
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        )}
-
-        {/* TAB 4: USERS & BANNED */}
-        {activeTab === 'users' && (
-          <table className="bento-table-text w-full border-collapse text-start sm:min-w-[520px]">
-            <thead className="glass-table-head fluid-caption sticky top-0 z-10 bg-[#121520]/95 font-medium text-slate-400 backdrop-blur-md">
-              <tr className="border-b border-white/[0.06]">
-                <th className="px-2.5 py-2 text-start font-medium whitespace-nowrap sm:px-3">
-                  {t.colUser}
-                </th>
-                <th className="hidden px-3 py-2 text-start font-medium whitespace-nowrap sm:table-cell">
-                  {t.colJoined}
-                </th>
-                <th className="px-2 py-2 text-start font-medium whitespace-nowrap sm:px-3">
-                  {t.colStatus}
-                </th>
-                <th className="px-2.5 py-2 text-end font-medium whitespace-nowrap sm:px-3">
-                  {t.colAction}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.045]">
-              {filteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
-                    {t.noUsersYet}
-                  </td>
-                </tr>
-              ) : (
-                filteredUsers.map(user => {
-                  const isConfirming = confirmingId === user.id;
-                  const isBusy = busyId === user.id;
-                  const doneForUser = recentDone?.id === user.id ? recentDone.label : null;
-                  const buttonLabel = doneForUser
-                    ? doneForUser
-                    : isConfirming
-                      ? user.is_banned
-                        ? t.actionConfirmUnban
-                        : t.actionConfirmBan
-                      : user.is_banned
-                        ? t.actionUnban
-                        : t.actionBan;
-
-                  return (
-                    <tr key={user.id} className="transition-colors hover:bg-white/[0.03]">
-                      <td className="max-w-[115px] truncate px-2.5 py-2 sm:max-w-none sm:px-3">
-                        <span dir="ltr" className="inline-block font-medium text-slate-100">
-                          {user.username}
-                        </span>
-                      </td>
-                      <td className="hidden px-3 py-2 whitespace-nowrap text-slate-400 sm:table-cell">
-                        <span className="fluid-caption tabular inline-block font-mono">
-                          {formatShortTime(user.created_at, lang)}
-                        </span>
-                      </td>
-                      <td className="px-2 py-2 whitespace-nowrap sm:px-3">
-                        <span
-                          className={`glass-pill fluid-badge inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium ${
-                            user.is_banned
-                              ? 'glass-badge-red border-red-500/25 bg-red-500/12 text-red-300'
-                              : 'glass-badge-green border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
-                          }`}
+                  ) : (
+                    registrationEvents.map(ev => {
+                      const user = ev.user_id ? userById.get(ev.user_id) : undefined;
+                      const initialized = user ? user.protection_initialized : true;
+                      return (
+                        <tr
+                          key={ev.id}
+                          className="transition-colors hover:bg-white/[0.04]"
+                          title={ev.details}
                         >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              user.is_banned ? 'bg-red-500' : 'bg-emerald-400'
-                            }`}
-                          />
-                          <span>{user.is_banned ? t.statusBanned : t.statusActive}</span>
-                        </span>
-                      </td>
-                      <td className="px-2.5 py-2 text-end whitespace-nowrap sm:px-3">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          aria-busy={isBusy}
-                          onClick={() => void handleToggleUserBan(user)}
-                          className={`fluid-badge inline-flex min-h-[28px] cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors disabled:opacity-50 ${
-                            isConfirming
-                              ? user.is_banned
-                                ? 'border-emerald-400/55 bg-emerald-500/25 text-emerald-100'
-                                : 'border-red-400/55 bg-red-500/22 text-red-100'
-                              : user.is_banned
-                                ? 'border-emerald-400/25 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/22'
-                                : 'border-white/[0.11] bg-white/[0.04] text-slate-200 hover:border-white/22 hover:bg-white/[0.09]'
-                          }`}
-                        >
-                          {(doneForUser || (user.is_banned && !isConfirming)) && (
-                            <Check aria-hidden="true" className="h-3 w-3" />
-                          )}
-                          <span>{buttonLabel}</span>
-                        </button>
+                          <td className="hidden px-3.5 py-2 whitespace-nowrap text-[#94A3B8] sm:table-cell">
+                            <span className="fluid-caption tabular inline-block font-mono">
+                              {formatShortTime(ev.created_at, lang)}
+                            </span>
+                          </td>
+                          <td className="max-w-[130px] truncate px-2.5 py-2 font-semibold whitespace-nowrap text-white sm:max-w-none sm:px-3.5">
+                            <span dir="ltr" className="inline-block">
+                              {ev.username}
+                            </span>
+                          </td>
+                          <td className="hidden px-3.5 py-2 whitespace-nowrap text-[#E2E8F0] sm:table-cell">
+                            <span dir="ltr" className="fluid-caption tabular inline-block font-mono">
+                              {ev.ip_address}
+                            </span>
+                          </td>
+                          <td className="px-2.5 py-2 text-end whitespace-nowrap sm:px-3.5">
+                            <span
+                              className={`fluid-badge px-2.5 py-0.5 ${
+                                initialized ? 'pill-primary' : 'pill-neutral'
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  initialized ? 'bg-[#C084FC]' : 'bg-[#94A3B8]'
+                                }`}
+                              />
+                              {initialized ? t.protectionInitialized : t.protectionPending}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {/* TAB 4: USERS & BANNED (0px CLS 2-Step Ban Morph + Linear Countdown Track) */}
+            {activeTab === 'users' && (
+              <table className="bento-table-text w-full border-collapse text-start sm:min-w-[520px]">
+                <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
+                  <tr className="border-b border-white/[0.11]">
+                    <th className="px-2.5 py-2 text-start font-semibold whitespace-nowrap sm:px-3.5">
+                      {t.colUser}
+                    </th>
+                    <th className="hidden px-3.5 py-2 text-start font-semibold whitespace-nowrap sm:table-cell">
+                      {t.colJoined}
+                    </th>
+                    <th className="w-[104px] min-w-[104px] px-2 py-2 text-start font-semibold whitespace-nowrap sm:w-[132px] sm:min-w-[132px] sm:px-3.5">
+                      {t.colStatus}
+                    </th>
+                    <th className="w-[148px] min-w-[148px] px-2.5 py-2 text-end font-semibold whitespace-nowrap sm:w-[184px] sm:min-w-[184px] sm:px-3.5">
+                      {t.colAction}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-8 text-center text-[#CBD5E1]">
+                        {t.noUsersYet}
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        )}
+                  ) : (
+                    filteredUsers.map(user => {
+                      const isConfirming = confirmingId === user.id;
+                      const isBusy = busyId === user.id;
+                      const doneForUser = recentDone?.id === user.id ? recentDone.label : null;
+                      const buttonLabel = doneForUser
+                        ? doneForUser
+                        : isConfirming
+                          ? user.is_banned
+                            ? t.actionConfirmUnban
+                            : t.actionConfirmBan
+                          : user.is_banned
+                            ? t.actionUnban
+                            : t.actionBan;
+
+                      const btnClass = doneForUser
+                        ? 'min-w-[104px] border-[#C084FC] bg-[#A855F7]/26 text-white'
+                        : isConfirming
+                          ? user.is_banned
+                            ? 'min-w-[134px] border-[#C084FC] bg-[#A855F7]/28 text-white sm:min-w-[146px]'
+                            : 'min-w-[130px] border-[#F87171] bg-[#EF4444]/28 text-white sm:min-w-[142px]'
+                          : user.is_banned
+                            ? 'min-w-[96px] border-[#C084FC]/45 bg-[#A855F7]/14 text-[#E9D5FF] hover:border-[#C084FC] hover:bg-[#A855F7]/24 hover:text-white'
+                            : 'min-w-[96px] border-white/[0.14] bg-white/[0.06] text-[#F8FAFC] hover:border-white/30 hover:bg-white/[0.12]';
+
+                      return (
+                        <tr key={user.id} className="transition-colors hover:bg-white/[0.04]">
+                          <td className="max-w-[105px] truncate px-2.5 py-2 sm:max-w-none sm:px-3.5">
+                            <span dir="ltr" className="inline-block font-semibold text-white">
+                              {user.username}
+                            </span>
+                          </td>
+                          <td className="hidden px-3.5 py-2 whitespace-nowrap text-[#94A3B8] sm:table-cell">
+                            <span className="fluid-caption tabular inline-block font-mono">
+                              {formatShortTime(user.created_at, lang)}
+                            </span>
+                          </td>
+                          <td className="w-[104px] min-w-[104px] px-2 py-2 whitespace-nowrap sm:w-[132px] sm:min-w-[132px] sm:px-3.5">
+                            <span
+                              className={`fluid-badge px-2.5 py-0.5 ${
+                                user.is_banned ? 'pill-alert' : 'pill-primary'
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  user.is_banned ? 'bg-[#F87171]' : 'bg-[#C084FC]'
+                                }`}
+                              />
+                              <span>{user.is_banned ? t.statusBanned : t.statusActive}</span>
+                            </span>
+                          </td>
+                          <td className="w-[148px] min-w-[148px] px-2.5 py-2 text-end whitespace-nowrap sm:w-[184px] sm:min-w-[184px] sm:px-3.5">
+                            <motion.button
+                              type="button"
+                              layout={!reduced}
+                              transition={ELASTIC_SPRING}
+                              disabled={isBusy}
+                              aria-busy={isBusy}
+                              onClick={() => void handleToggleUserBan(user)}
+                              className={`fluid-badge relative inline-flex h-[28px] cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-[7px] border px-2.5 font-semibold transition-colors active:scale-[0.97] disabled:opacity-55 ${btnClass}`}
+                            >
+                              {doneForUser && (
+                                <svg
+                                  aria-hidden="true"
+                                  className="check-draw h-3 w-3 shrink-0"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.6"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M20 6 9 17l-5-5" />
+                                </svg>
+                              )}
+                              <span key={buttonLabel}>{buttonLabel}</span>
+                              {isConfirming && (
+                                <span className="ban-progress-track" aria-hidden="true">
+                                  <span
+                                    key={`prog-${user.id}-${String(user.is_banned)}`}
+                                    className={`ban-progress-fill ${
+                                      user.is_banned ? 'bg-[#C084FC]' : 'bg-[#F87171]'
+                                    }`}
+                                  />
+                                </span>
+                              )}
+                            </motion.button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );

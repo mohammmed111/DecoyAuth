@@ -1,12 +1,22 @@
 import { useEffect, useRef } from 'react';
 
-const GLYPHS = ' .:=+xX0S8#@';
-const CELL_W = 16;
+// Upgraded Original Numbers & Letters Wave Matrix (26fps, DPR<=2, Reduced-Motion Safe)
+const GLYPHS = ' .:-=+0a4x7X9S8A#';
+const CELL_W = 18;
 const CELL_H = 26;
-const TARGET_FRAME_MS = 1000 / 24;
+const TARGET_FRAME_MS = 1000 / 26;
 
-export function GlobalBackground() {
+interface GlobalBackgroundProps {
+  isStealth?: boolean;
+}
+
+export function GlobalBackground({ isStealth = false }: GlobalBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stealthRef = useRef(isStealth);
+
+  useEffect(() => {
+    stealthRef.current = isStealth;
+  }, [isStealth]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -16,54 +26,61 @@ export function GlobalBackground() {
 
     const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let prefersReduced = motionQuery?.matches ?? false;
-    const isAppleGlass = document.documentElement.dataset.glass === 'apple';
 
     let raf = 0;
-    let width = 0;
-    let height = 0;
+    let width = 1;
+    let height = 1;
     let dpr = 1;
-    let cols = 0;
-    let rows = 0;
+    let cols = 1;
+    let rows = 1;
     let gradient: CanvasGradient | null = null;
     let startTime = performance.now();
     let lastDrawTime = -TARGET_FRAME_MS;
 
-    const renderFrame = (t: number) => {
+    const buildGradient = () => {
+      const g = ctx.createLinearGradient(0, 0, 0, Math.max(1, height));
+      // Strict 0 · Original Violet high-contrast stops
+      g.addColorStop(0, 'rgba(192, 132, 252, 0.92)');
+      g.addColorStop(0.45, 'rgba(168, 85, 247, 0.80)');
+      g.addColorStop(0.78, 'rgba(124, 58, 237, 0.56)');
+      g.addColorStop(1, 'rgba(13, 15, 23, 0.14)');
+      gradient = g;
+    };
+
+    const renderFrame = (sec: number) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
       ctx.font =
-        '400 13.5px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        '500 13.5px "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
       if (gradient) {
         ctx.fillStyle = gradient;
       }
 
+      const alphaMult = stealthRef.current ? 0.78 : 1.0;
       const maxIdx = GLYPHS.length - 1;
-      const offsetX = (width - cols * CELL_W) / 2 + CELL_W / 2;
-      const offsetY = (height - rows * CELL_H) / 2 + CELL_H / 2;
+      const offsetX = (width - cols * CELL_W) * 0.5 + CELL_W * 0.5;
+      const offsetY = (height - rows * CELL_H) * 0.5 + CELL_H * 0.5;
 
       for (let r = 0; r < rows; r++) {
-        const y = offsetY + r * CELL_H;
-        const rowWave = Math.sin(r * 0.24 - t * 0.85);
+        const y = Math.round(offsetY + r * CELL_H);
+        const rowWave = Math.sin(r * 0.24 - sec * 0.82);
         for (let c = 0; c < cols; c++) {
-          const x = offsetX + c * CELL_W;
-          const wave1 = Math.sin(c * 0.19 + r * 0.14 - t * 1.15);
-          const wave2 = Math.cos(c * 0.11 - r * 0.17 + t * 0.75);
-          const shimmer = Math.sin((c * 1.7 + r * 2.3) * 0.35 + t * 1.6) * 0.16;
-          const intensity = 0.5 + 0.28 * wave1 + 0.18 * wave2 + 0.12 * rowWave + shimmer;
-          const clamped = Math.max(0, Math.min(1, intensity));
+          const x = Math.round(offsetX + c * CELL_W);
+          const wave1 = Math.sin(c * 0.19 + r * 0.14 - sec * 1.12);
+          const wave2 = Math.cos(c * 0.11 - r * 0.17 + sec * 0.72);
+          const shimmer = Math.sin((c * 1.7 + r * 2.3) * 0.35 + sec * 1.45) * 0.14;
+          const clamped = Math.max(
+            0,
+            Math.min(1, 0.5 + 0.28 * wave1 + 0.18 * wave2 + 0.12 * rowWave + shimmer)
+          );
           const idx = Math.round(clamped * maxIdx);
           if (idx === 0) continue;
 
-          if (isAppleGlass) {
-            const crestBoost =
-              clamped > 0.55 ? Math.pow((clamped - 0.55) / 0.45, 1.35) * 0.15 : 0;
-            ctx.globalAlpha = 0.2 + clamped * 0.24 + crestBoost;
-          } else {
-            ctx.globalAlpha = 0.22 + clamped * 0.24;
-          }
+          const crest = clamped > 0.6 ? Math.pow((clamped - 0.6) / 0.4, 1.25) * 0.24 : 0;
+          ctx.globalAlpha = Math.min(0.76, (0.2 + clamped * 0.3 + crest) * alphaMult);
           ctx.fillText(GLYPHS[idx], x, y);
         }
       }
@@ -83,13 +100,7 @@ export function GlobalBackground() {
       cols = Math.ceil(width / CELL_W) + 2;
       rows = Math.ceil(height / CELL_H) + 2;
 
-      // Exact Figma Option 02 vertical violet -> indigo -> soft blue gradient
-      gradient = ctx.createLinearGradient(0, 0, 0, height);
-      gradient.addColorStop(0, 'rgba(168, 85, 247, 0.78)');
-      gradient.addColorStop(0.45, 'rgba(124, 58, 237, 0.68)');
-      gradient.addColorStop(0.78, 'rgba(96, 165, 250, 0.46)');
-      gradient.addColorStop(1, 'rgba(13, 15, 23, 0.08)');
-
+      buildGradient();
       if (prefersReduced) {
         renderFrame(0);
       }
@@ -164,66 +175,35 @@ export function GlobalBackground() {
   return (
     <div
       aria-hidden="true"
-      className="glass-bg-backdrop pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#0D0F17]"
+      className="pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#0D0F17]"
     >
-      {/* Exact Figma Option 02 Ambient Aurora Layers (Deep Violet / Indigo) */}
-      <div className="glass-bg-aurora pointer-events-none fixed inset-0 h-screen w-screen">
-        {/* Top-left Violet Aurora (#9333EA) */}
+      {/* Pure 0 · Original Violet Restrained Ambient Depth */}
+      <div
+        className="pointer-events-none fixed inset-0 transition-opacity duration-500"
+        style={{ opacity: isStealth ? 0.56 : 1 }}
+      >
         <div
-          className="absolute -top-[16vh] left-[4vw] h-[58vh] w-[68vw] rounded-full blur-[155px]"
+          className="absolute -top-[18vh] left-[6vw] h-[52vh] w-[62vw] rounded-full blur-[155px]"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(147,51,234,0.34) 0%, rgba(124,58,237,0.20) 48%, transparent 78%)',
-          }}
-        />
-
-        {/* Top-right Indigo Aurora (#4F46E5) */}
-        <div
-          className="absolute -top-[13vh] right-[2vw] h-[54vh] w-[58vw] rounded-full blur-[155px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(79,70,229,0.28) 0%, rgba(99,102,241,0.16) 52%, transparent 80%)',
-          }}
-        />
-
-        {/* Bottom-center Deep Violet Glow (#6D28D9) */}
-        <div
-          className="absolute -bottom-[14vh] left-[16vw] h-[48vh] w-[68vw] rounded-full blur-[165px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(109,40,217,0.24) 0%, rgba(79,70,229,0.14) 54%, transparent 82%)',
-          }}
-        />
-
-        {/* Same-hue deep violet/indigo ambient refraction glows — active ONLY under html[data-glass="apple"] */}
-        <div
-          className="glass-aurora-orb-1 opacity-0 absolute top-[18vh] left-[18vw] h-[44vh] w-[42vw] rounded-full blur-[160px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(124,58,237,0.30) 0%, rgba(109,40,217,0.16) 50%, transparent 78%)',
+              'radial-gradient(ellipse at center, rgba(168,85,247,0.22) 0%, transparent 74%)',
           }}
         />
         <div
-          className="glass-aurora-orb-2 opacity-0 absolute top-[24vh] right-[16vw] h-[42vh] w-[40vw] rounded-full blur-[165px]"
+          className="absolute -bottom-[16vh] right-[8vw] h-[46vh] w-[56vw] rounded-full blur-[155px]"
           style={{
             background:
-              'radial-gradient(ellipse at center, rgba(79,70,229,0.28) 0%, rgba(99,102,241,0.14) 52%, transparent 78%)',
-          }}
-        />
-        <div
-          className="glass-aurora-orb-3 opacity-0 absolute bottom-[12vh] left-[28vw] h-[38vh] w-[44vw] rounded-full blur-[170px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(147,51,234,0.24) 0%, rgba(91,33,182,0.12) 52%, transparent 80%)',
+              'radial-gradient(ellipse at center, rgba(168,85,247,0.14) 0%, transparent 76%)',
           }}
         />
       </div>
 
-      {/* Full Edge-to-Edge Animated ASCII Matrix Canvas (Option 02 exact aesthetic) */}
-      <canvas
-        ref={canvasRef}
-        className="glass-bg-canvas pointer-events-none fixed inset-0 block h-screen w-screen"
-      />
+      {/* Upgraded Animated Numbers & Letters Matrix */}
+      <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 block h-screen w-screen" />
+
+      {/* Option 1: Subtle 24px Dot-Grid & SVG Film Grain */}
+      <div className="aw-dot-grid" data-stealth={isStealth ? 'true' : 'false'} />
+      <div className="aw-film-grain" />
     </div>
   );
 }

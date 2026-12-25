@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, User, UserPlus } from 'lucide-react';
 import { AuthBackdrop } from '@/components/AuthBackdrop';
+import { FLUID_EASE, FluidItem, FluidPage } from '@/components/MotionPrimitives';
 import { useLanguage } from '@/i18n';
 import { ApiError, registerUser } from '@/lib/api';
 
@@ -15,6 +17,7 @@ export function RegisterPage() {
   const [touched, setTouched] = useState({ username: false, password: false });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shakeCount, setShakeCount] = useState(0);
 
   useEffect(() => {
     document.title = t.createAccountTitle;
@@ -30,12 +33,15 @@ export function RegisterPage() {
     : null;
   const passwordError = touched.password && password.length < 4 ? t.passwordMinLength : null;
 
+  const triggerShake = () => setShakeCount(prev => prev + 1);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setTouched({ username: true, password: true });
 
     if (trimmedUsername.length < 2 || password.length < 4) {
+      triggerShake();
       return;
     }
 
@@ -57,146 +63,178 @@ export function RegisterPage() {
       } else {
         setError(t.registrationFailed);
       }
+      triggerShake();
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <AuthBackdrop variant="auth">
-      <div className="auth-card auth-card-pad">
-        <div className="mb-6">
-          <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-[#F8FAFC]">
-            <UserPlus className="h-[18px] w-[18px]" />
-          </div>
-          <h1 className="auth-heading font-semibold text-[#F8FAFC]">{t.createAccountTitle}</h1>
-          <p className="auth-body mt-1.5 text-[#94A3B8]">{t.createAccountSubtitle}</p>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-red-400/25 bg-red-500/[0.07] px-3.5 py-2.5 text-slate-100"
-          >
-            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div>
-            <label
-              htmlFor="reg-username"
-              className="fluid-caption mb-1.5 block font-medium text-[#94A3B8]"
-            >
-              {t.username}
-            </label>
-            <div className="relative">
-              <User
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                id="reg-username"
-                type="text"
-                autoComplete="username"
-                aria-invalid={Boolean(usernameError)}
-                aria-describedby={usernameError ? 'reg-username-error' : undefined}
-                value={username}
-                onChange={e => {
-                  setUsername(e.target.value);
-                  if (error) setError(null);
-                }}
-                onBlur={() => setTouched(prev => ({ ...prev, username: true }))}
-                placeholder={t.usernamePlaceholder}
-                className={`glass-input auth-input py-2.5 ps-10 pe-3.5 ${
-                  usernameError ? 'glass-input-error' : ''
-                }`}
-                required
-              />
-            </div>
-            {usernameError && (
-              <p id="reg-username-error" className="fluid-caption mt-1.5 text-red-400">
-                {usernameError}
-              </p>
-            )}
+    <FluidPage>
+      <AuthBackdrop variant="auth">
+        <div
+          key={shakeCount > 0 ? `reg-shake-${shakeCount}` : 'reg-steady'}
+          className={`auth-card auth-card-pad ${shakeCount > 0 ? 'is-shaking' : ''}`}
+        >
+          <div className="mb-6">
+            <FluidItem delay={0.03}>
+              <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-[11px] border border-[#C084FC]/35 bg-[#A855F7]/[0.14] text-[#C084FC]">
+                <UserPlus className="h-[18px] w-[18px]" />
+              </div>
+            </FluidItem>
+            <FluidItem delay={0.08}>
+              <h1 className="auth-heading font-semibold text-white">{t.createAccountTitle}</h1>
+            </FluidItem>
+            <FluidItem delay={0.13}>
+              <p className="auth-body mt-1.5 text-[#CBD5E1]">{t.createAccountSubtitle}</p>
+            </FluidItem>
           </div>
 
-          <div>
-            <label
-              htmlFor="reg-password"
-              className="fluid-caption mb-1.5 block font-medium text-[#94A3B8]"
-            >
-              {t.password}
-            </label>
-            <div className="relative">
-              <Lock
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                id="reg-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                aria-invalid={Boolean(passwordError)}
-                aria-describedby={passwordError ? 'reg-password-error' : undefined}
-                value={password}
-                onChange={e => {
-                  setPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                onBlur={() => setTouched(prev => ({ ...prev, password: true }))}
-                placeholder={t.createPasswordPlaceholder}
-                className={`glass-input auth-input py-2.5 ps-10 pe-11 ${
-                  passwordError ? 'glass-input-error' : ''
-                }`}
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(v => !v)}
-                aria-label={showPassword ? t.hidePassword : t.showPassword}
-                className="absolute top-1/2 end-1.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:text-slate-100"
+          <AnimatePresence initial={false}>
+            {error && (
+              <motion.div
+                key={`reg-err-${shakeCount}`}
+                role="alert"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: FLUID_EASE }}
+                className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-[#F87171]/50 bg-[#EF4444]/[0.14] px-3.5 py-2.5 text-white"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            {passwordError && (
-              <p id="reg-password-error" className="fluid-caption mt-1.5 text-red-400">
-                {passwordError}
-              </p>
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F87171]" />
+                <span>{error}</span>
+              </motion.div>
             )}
-          </div>
+          </AnimatePresence>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            aria-busy={submitting}
-            className="auth-primary-btn mt-2 inline-flex w-full cursor-pointer items-center justify-center px-4"
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <FluidItem delay={0.17}>
+              <label
+                htmlFor="reg-username"
+                className="fluid-caption mb-1.5 block font-medium text-[#E2E8F0]"
+              >
+                {t.username}
+              </label>
+              <div className="relative">
+                <User
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
+                />
+                <input
+                  id="reg-username"
+                  type="text"
+                  autoComplete="username"
+                  aria-invalid={Boolean(usernameError)}
+                  aria-describedby={usernameError ? 'reg-username-error' : undefined}
+                  value={username}
+                  onChange={e => {
+                    setUsername(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  onBlur={() => setTouched(prev => ({ ...prev, username: true }))}
+                  placeholder={t.usernamePlaceholder}
+                  className={`glass-input auth-input py-2.5 ps-10 pe-3.5 ${
+                    usernameError ? 'glass-input-error' : ''
+                  }`}
+                  required
+                />
+              </div>
+              {usernameError && (
+                <p id="reg-username-error" className="fluid-caption mt-1.5 text-[#F87171]">
+                  {usernameError}
+                </p>
+              )}
+            </FluidItem>
+
+            <FluidItem delay={0.22}>
+              <label
+                htmlFor="reg-password"
+                className="fluid-caption mb-1.5 block font-medium text-[#E2E8F0]"
+              >
+                {t.password}
+              </label>
+              <div className="relative">
+                <Lock
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
+                />
+                <input
+                  id="reg-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(passwordError)}
+                  aria-describedby={passwordError ? 'reg-password-error' : undefined}
+                  value={password}
+                  onChange={e => {
+                    setPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  onBlur={() => setTouched(prev => ({ ...prev, password: true }))}
+                  placeholder={t.createPasswordPlaceholder}
+                  className={`glass-input auth-input py-2.5 ps-10 pe-11 ${
+                    passwordError ? 'glass-input-error' : ''
+                  }`}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  aria-label={showPassword ? t.hidePassword : t.showPassword}
+                  className="absolute top-1/2 end-1.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#94A3B8] transition-colors hover:bg-white/[0.08] hover:text-white"
+                >
+                  <span className="icon-swap" data-shown={String(showPassword)}>
+                    <Eye aria-hidden="true" className="ic-show h-4 w-4" />
+                    <EyeOff aria-hidden="true" className="ic-hide h-4 w-4" />
+                  </span>
+                </button>
+              </div>
+              {passwordError && (
+                <p id="reg-password-error" className="fluid-caption mt-1.5 text-[#F87171]">
+                  {passwordError}
+                </p>
+              )}
+            </FluidItem>
+
+            <FluidItem delay={0.27}>
+              <button
+                type="submit"
+                disabled={submitting}
+                aria-busy={submitting}
+                className="auth-primary-btn mt-2 inline-flex w-full cursor-pointer items-center justify-center px-4"
+              >
+                <span>{submitting ? t.creatingAccount : t.createAccountButton}</span>
+                {submitting && (
+                  <span className="cta-progress-track" aria-hidden="true">
+                    <span className="cta-progress-fill" />
+                  </span>
+                )}
+              </button>
+            </FluidItem>
+          </form>
+
+          <FluidItem
+            delay={0.31}
+            className="fluid-caption mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.11] pt-4"
           >
-            {submitting ? t.creatingAccount : t.createAccountButton}
-          </button>
-        </form>
+            <span className="text-[#CBD5E1]">
+              {t.alreadyHaveAccount}{' '}
+              <Link
+                to="/login"
+                className="font-medium text-white transition-colors hover:text-[#C084FC]"
+              >
+                {t.signInButton}
+              </Link>
+            </span>
 
-        <div className="fluid-caption mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-4">
-          <span className="text-[#94A3B8]">
-            {t.alreadyHaveAccount}{' '}
             <Link
-              to="/login"
-              className="font-medium text-[#F8FAFC] transition-colors hover:text-slate-200"
+              to="/admin-login"
+              className="text-[#CBD5E1] transition-colors hover:text-white"
             >
-              {t.signInButton}
+              {t.adminPortalLink}
             </Link>
-          </span>
-
-          <Link
-            to="/admin-login"
-            className="text-[#94A3B8] transition-colors hover:text-[#F8FAFC]"
-          >
-            {t.adminPortalLink}
-          </Link>
+          </FluidItem>
         </div>
-      </div>
-    </AuthBackdrop>
+      </AuthBackdrop>
+    </FluidPage>
   );
 }

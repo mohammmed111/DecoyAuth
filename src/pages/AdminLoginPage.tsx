@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { AuthSplitLayout } from '@/components/AuthSplitLayout';
+import { FLUID_EASE, FluidItem } from '@/components/MotionPrimitives';
 import { useLanguage } from '@/i18n';
 import { adminLogin, ApiError, tokenStore } from '@/lib/api';
 
@@ -14,6 +16,7 @@ export function AdminLoginPage() {
   const [touched, setTouched] = useState({ username: false, password: false });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [shakeCount, setShakeCount] = useState(0);
 
   useEffect(() => {
     document.title = `${t.brand} — ${t.securityConsole}`;
@@ -26,12 +29,15 @@ export function AdminLoginPage() {
   const usernameError = touched.username && !username.trim() ? t.usernameRequired : null;
   const passwordError = touched.password && !password ? t.passwordRequired : null;
 
+  const triggerShake = () => setShakeCount(prev => prev + 1);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setTouched({ username: true, password: true });
 
     if (!username.trim() || !password) {
+      triggerShake();
       return;
     }
 
@@ -50,6 +56,7 @@ export function AdminLoginPage() {
             : t.invalidAdminCredentials
         );
       }
+      triggerShake();
     } finally {
       setSubmitting(false);
     }
@@ -57,11 +64,12 @@ export function AdminLoginPage() {
 
   return (
     <AuthSplitLayout
+      shakeKey={shakeCount}
       footer={
         <div className="fluid-caption flex items-center justify-between gap-3">
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 font-medium text-[#F8FAFC] transition-colors hover:text-slate-200"
+            className="inline-flex items-center gap-1.5 font-medium text-white transition-colors hover:text-[#C084FC]"
           >
             {isRtl ? <ArrowRight className="h-3.5 w-3.5" /> : <ArrowLeft className="h-3.5 w-3.5" />}
             <span>{t.userSignInLink}</span>
@@ -70,39 +78,50 @@ export function AdminLoginPage() {
       }
     >
       <div className="mb-6">
-        <h1 className="auth-heading font-semibold text-[#F8FAFC]">{t.consoleSignInTitle}</h1>
-        <p className="auth-body mt-1.5 text-[#94A3B8]">{t.consoleSignInSubtitle}</p>
+        <FluidItem delay={0.05}>
+          <h1 className="auth-heading font-semibold text-white">{t.consoleSignInTitle}</h1>
+        </FluidItem>
+        <FluidItem delay={0.1}>
+          <p className="auth-body mt-1.5 text-[#CBD5E1]">{t.consoleSignInSubtitle}</p>
+        </FluidItem>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-red-400/25 bg-red-500/[0.07] px-3.5 py-2.5 text-slate-100"
-        >
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
-          <span>{error}</span>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.div
+            key={`admin-err-${shakeCount}`}
+            role="alert"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: FLUID_EASE }}
+            className="fluid-caption mb-5 flex items-start gap-2.5 rounded-lg border border-[#F87171]/50 bg-[#EF4444]/[0.14] px-3.5 py-2.5 text-white"
+          >
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F87171]" />
+            <span>{error}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <div>
+        <FluidItem delay={0.14}>
           <label
             htmlFor="admin-user"
-            className="fluid-caption mb-1.5 block font-medium text-[#94A3B8]"
+            className="fluid-caption mb-1.5 block font-medium text-[#E2E8F0]"
           >
             {t.username}
           </label>
           <div className="relative">
             <User
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
             />
             <input
               id="admin-user"
               type="text"
               dir="ltr"
               autoComplete="username"
-              aria-invalid={Boolean(usernameError)}
+              aria-invalid={Boolean(usernameError || error)}
               aria-describedby={usernameError ? 'admin-user-error' : undefined}
               value={username}
               onChange={e => {
@@ -112,35 +131,35 @@ export function AdminLoginPage() {
               onBlur={() => setTouched(prev => ({ ...prev, username: true }))}
               placeholder={t.usernamePlaceholder}
               className={`glass-input auth-input py-2.5 ps-10 pe-3.5 text-start ${
-                usernameError ? 'glass-input-error' : ''
+                usernameError || error ? 'glass-input-error' : ''
               }`}
               required
             />
           </div>
           {usernameError && (
-            <p id="admin-user-error" className="fluid-caption mt-1.5 text-red-400">
+            <p id="admin-user-error" className="fluid-caption mt-1.5 text-[#F87171]">
               {usernameError}
             </p>
           )}
-        </div>
+        </FluidItem>
 
-        <div>
+        <FluidItem delay={0.19}>
           <label
             htmlFor="admin-pass"
-            className="fluid-caption mb-1.5 block font-medium text-[#94A3B8]"
+            className="fluid-caption mb-1.5 block font-medium text-[#E2E8F0]"
           >
             {t.password}
           </label>
           <div className="relative">
             <Lock
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute top-1/2 start-3.5 z-10 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
             />
             <input
               id="admin-pass"
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              aria-invalid={Boolean(passwordError)}
+              aria-invalid={Boolean(passwordError || error)}
               aria-describedby={passwordError ? 'admin-pass-error' : undefined}
               value={password}
               onChange={e => {
@@ -150,7 +169,7 @@ export function AdminLoginPage() {
               onBlur={() => setTouched(prev => ({ ...prev, password: true }))}
               placeholder={t.passwordPlaceholder}
               className={`glass-input auth-input py-2.5 ps-10 pe-11 ${
-                passwordError ? 'glass-input-error' : ''
+                passwordError || error ? 'glass-input-error' : ''
               }`}
               required
             />
@@ -158,26 +177,36 @@ export function AdminLoginPage() {
               type="button"
               onClick={() => setShowPassword(v => !v)}
               aria-label={showPassword ? t.hidePassword : t.showPassword}
-              className="absolute top-1/2 end-1.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:text-slate-100"
+              className="absolute top-1/2 end-1.5 z-10 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#94A3B8] transition-colors hover:bg-white/[0.08] hover:text-white"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <span className="icon-swap" data-shown={String(showPassword)}>
+                <Eye aria-hidden="true" className="ic-show h-4 w-4" />
+                <EyeOff aria-hidden="true" className="ic-hide h-4 w-4" />
+              </span>
             </button>
           </div>
           {passwordError && (
-            <p id="admin-pass-error" className="fluid-caption mt-1.5 text-red-400">
+            <p id="admin-pass-error" className="fluid-caption mt-1.5 text-[#F87171]">
               {passwordError}
             </p>
           )}
-        </div>
+        </FluidItem>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-          className="auth-primary-btn mt-2 inline-flex w-full cursor-pointer items-center justify-center px-4"
-        >
-          {submitting ? t.signingIn : t.continueToConsole}
-        </button>
+        <FluidItem delay={0.23}>
+          <button
+            type="submit"
+            disabled={submitting}
+            aria-busy={submitting}
+            className="auth-primary-btn mt-2 inline-flex w-full cursor-pointer items-center justify-center px-4"
+          >
+            <span>{submitting ? t.signingIn : t.continueToConsole}</span>
+            {submitting && (
+              <span className="cta-progress-track" aria-hidden="true">
+                <span className="cta-progress-fill" />
+              </span>
+            )}
+          </button>
+        </FluidItem>
       </form>
     </AuthSplitLayout>
   );

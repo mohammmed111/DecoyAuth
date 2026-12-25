@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { ELASTIC_SPRING } from '@/components/MotionPrimitives';
 
 export type Language = 'en' | 'ar';
 
@@ -346,38 +348,43 @@ export function useLanguage() {
 
 export function LanguageToggle({ className = '' }: { className?: string }) {
   const { lang, setLang } = useLanguage();
+  const pillId = useId();
+  const options: Array<{ code: Language; label: string }> = [
+    { code: 'en', label: 'EN' },
+    { code: 'ar', label: 'AR' },
+  ];
 
   return (
     <div
       dir="ltr"
       role="group"
       aria-label="Language switcher"
-      className={`glass-lang-toggle inline-flex items-center rounded-lg border border-white/[0.09] bg-[rgba(12,14,22,0.92)] p-0.5 backdrop-blur-[20px] ${className}`}
+      className={`inline-flex items-center rounded-lg border border-white/[0.13] bg-[#0A0C14]/90 p-0.5 backdrop-blur-md ${className}`}
     >
-      <button
-        type="button"
-        aria-pressed={lang === 'en'}
-        onClick={() => setLang('en')}
-        className={`inline-flex min-h-[30px] min-w-[32px] cursor-pointer items-center justify-center rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors sm:min-h-[28px] ${
-          lang === 'en'
-            ? 'bg-white/[0.12] text-white'
-            : 'text-slate-400 hover:text-slate-200'
-        }`}
-      >
-        EN
-      </button>
-      <button
-        type="button"
-        aria-pressed={lang === 'ar'}
-        onClick={() => setLang('ar')}
-        className={`inline-flex min-h-[30px] min-w-[32px] cursor-pointer items-center justify-center rounded-md px-2.5 py-1 font-mono text-xs font-medium transition-colors sm:min-h-[28px] ${
-          lang === 'ar'
-            ? 'bg-white/[0.12] text-white'
-            : 'text-slate-400 hover:text-slate-200'
-        }`}
-      >
-        AR
-      </button>
+      {options.map(opt => {
+        const active = lang === opt.code;
+        return (
+          <button
+            key={opt.code}
+            type="button"
+            aria-pressed={active}
+            onClick={() => setLang(opt.code)}
+            className={`relative inline-flex min-h-[30px] min-w-[34px] cursor-pointer items-center justify-center rounded-md px-2.5 py-1 font-mono text-xs font-semibold transition-colors sm:min-h-[28px] ${
+              active ? 'text-white' : 'text-[#CBD5E1] hover:text-white'
+            }`}
+          >
+            {active && (
+              <motion.span
+                layoutId={`lang-pill-${pillId}`}
+                transition={ELASTIC_SPRING}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-md border border-[#C084FC]/50 bg-[#A855F7]/24"
+              />
+            )}
+            <span className="relative z-10">{opt.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
