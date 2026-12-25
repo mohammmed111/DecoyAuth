@@ -211,9 +211,9 @@ export function SecurityOperationsPanel({
   const slideOffset = (isRtl ? -1 : 1) * tabDir * 14;
 
   return (
-    <div className="relative flex min-h-0 flex-col">
+    <div className="dashboard-ops-shell relative flex min-h-0 flex-col">
       {/* Flattened Solid Toolbar Bar — 4 Tabs on Start Side, Search + Filter Grouped on End Side */}
-      <div className="flex shrink-0 flex-col gap-2.5 border-b border-white/[0.085] bg-[#0E101B] px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+      <div className="dashboard-ops-toolbar flex shrink-0 flex-col gap-2.5 border-b border-white/[0.085] bg-[#0E101B] px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
         <div
           role="tablist"
           aria-label={t.tabsAriaLabel}
@@ -360,7 +360,7 @@ export function SecurityOperationsPanel({
           >
             {/* TAB 1: BREACHES — Tight Content-Fitted Side Columns + Flexible Wrapping Details */}
             {activeTab === 'breaches' && (
-              <table className="bento-table-text w-full min-w-[640px] table-auto border-collapse text-start">
+              <table className="dashboard-ops-table bento-table-text w-full min-w-[640px] table-auto border-collapse text-start">
                 <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
                   <tr>
                     <th className="w-[1%] px-4 py-2.5 text-start font-semibold whitespace-nowrap">{t.colTime}</th>
@@ -436,7 +436,7 @@ export function SecurityOperationsPanel({
 
             {/* TAB 2: LOGINS — Tight Content-Fitted Side Columns + Flexible Wrapping Details */}
             {activeTab === 'logins' && (
-              <table className="bento-table-text w-full min-w-[640px] table-auto border-collapse text-start">
+              <table className="dashboard-ops-table bento-table-text w-full min-w-[640px] table-auto border-collapse text-start">
                 <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
                   <tr>
                     <th className="w-[1%] px-4 py-2.5 text-start font-semibold whitespace-nowrap">{t.colTime}</th>
@@ -506,7 +506,7 @@ export function SecurityOperationsPanel({
 
             {/* TAB 3: REGISTRATIONS — Proportional 24% / 28% / 24% / 24% Desktop Columns */}
             {activeTab === 'registrations' && (
-              <table className="bento-table-text w-full table-fixed border-collapse text-start sm:min-w-[560px]">
+              <table className="dashboard-ops-table bento-table-text w-full table-fixed border-collapse text-start sm:min-w-[560px]">
                 <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
                   <tr>
                     <th className="hidden px-4 py-2.5 text-start font-semibold whitespace-nowrap sm:table-cell sm:w-[24%]">
@@ -578,7 +578,7 @@ export function SecurityOperationsPanel({
 
             {/* TAB 4: USERS & BANNED — Balanced 32% / 28% / 22% / 18% Columns + Guaranteed 0px CLS */}
             {activeTab === 'users' && (
-              <table className="bento-table-text w-full table-auto border-collapse text-start sm:min-w-[820px] sm:table-fixed lg:min-w-0">
+              <table className="dashboard-ops-table bento-table-text w-full table-auto border-collapse text-start sm:min-w-[820px] sm:table-fixed lg:min-w-0">
                 <thead className="glass-table-head fluid-caption sticky top-0 z-10 font-semibold">
                   <tr>
                     <th className="px-3 py-2.5 text-start font-semibold whitespace-nowrap sm:w-[32%] sm:px-4">

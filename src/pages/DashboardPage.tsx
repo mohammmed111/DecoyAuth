@@ -210,7 +210,7 @@ export function DashboardPage() {
 
   return (
     <FluidPage className="dashboard-viewport flex w-full flex-col text-[#F8FAFC] lg:h-[100dvh] lg:overflow-hidden">
-      <div className="mx-auto flex min-h-0 w-full max-w-[min(1760px,92vw)] flex-1 flex-col gap-3 px-4 py-3 sm:px-6 lg:py-3.5 min-[1850px]:max-w-[94vw] min-[2250px]:max-w-[min(2360px,94vw)]">
+      <div className="dashboard-shell mx-auto flex min-h-0 w-full max-w-[min(1760px,92vw)] flex-1 flex-col gap-3 px-4 py-3 sm:px-6 lg:py-3.5">
         {/* 1. Top Adaptive SOC Navbar */}
         <FluidItem delay={0.015} className="shrink-0">
           <header className="bento-card dashboard-navbar flex w-full items-center justify-between gap-2">
@@ -271,16 +271,16 @@ export function DashboardPage() {
           </div>
         )}
 
-        {/* 2. Top 5 KPI Cards Row — Tight Cockpit Proportions */}
+        {/* 2. Top 5 KPI Cards Row — Tight Cockpit Proportions Below 1800px, Balanced 8.5% Above */}
         <section
           aria-label="Key security metrics"
-          className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+          className="dashboard-kpi-grid grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
         >
           {topKpis.map((item, idx) => {
             const Icon = item.icon;
             return (
               <FluidItem key={item.label} delay={0.035 + idx * 0.025} className={item.spanClass}>
-                <div className="bento-card flex h-full min-w-0 flex-col justify-between gap-1.5 p-3 lg:p-3.5">
+                <div className="bento-card dashboard-kpi-card flex h-full min-w-0 flex-col justify-between gap-1.5 p-3 lg:p-3.5">
                   <div className="flex items-center gap-2">
                     <Icon aria-hidden="true" className={`h-[0.95rem] w-[0.95rem] shrink-0 ${item.iconColor}`} />
                     <p className="fluid-caption truncate font-medium text-[#CBD5E1]">{item.label}</p>
@@ -292,7 +292,7 @@ export function DashboardPage() {
                     />
                   ) : (
                     <p
-                      className={`tabular text-xl leading-tight font-semibold tracking-[-0.025em] rtl:tracking-normal lg:text-2xl ${
+                      className={`dashboard-kpi-num tabular text-xl leading-tight font-semibold tracking-[-0.025em] rtl:tracking-normal lg:text-2xl ${
                         item.isAlertVal ? 'text-[#F87171]' : 'text-white'
                       }`}
                     >
@@ -305,10 +305,10 @@ export function DashboardPage() {
           })}
         </section>
 
-        {/* 3. Middle Section: Security Activity Chart (7/12) + Real-Time Breach Alerts (5/12) */}
+        {/* 3. Middle Section: Security Activity Chart + Real-Time Breach Alerts */}
         <div className="dashboard-middle-row grid shrink-0 grid-cols-1 items-stretch gap-3.5 lg:grid-cols-12">
           {/* Security Activity Chart */}
-          <FluidItem delay={0.12} className="flex min-h-0 flex-col lg:col-span-7">
+          <FluidItem delay={0.12} className="dashboard-middle-chart flex min-h-0 flex-col lg:col-span-7">
             <section className="bento-card bento-card-aurora flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
@@ -326,7 +326,7 @@ export function DashboardPage() {
           </FluidItem>
 
           {/* Real-Time Breach Alerts Feed — Tightly Proportioned Beside Chart */}
-          <FluidItem delay={0.16} className="flex min-h-0 flex-col lg:col-span-5">
+          <FluidItem delay={0.16} className="dashboard-middle-alerts flex min-h-0 flex-col lg:col-span-5">
             <section className="bento-card relative flex h-full min-h-0 flex-col overflow-hidden">
               <div className="dashboard-panel-head">
                 <div className="flex min-w-0 items-center gap-2">
@@ -441,9 +441,9 @@ export function DashboardPage() {
           </FluidItem>
         </div>
 
-        {/* 4. Bottom Section: Slot capped to remaining cockpit height; card shrinks naturally to fit fewer rows */}
-        <FluidItem delay={0.2} className="flex flex-col lg:min-h-0 lg:flex-1">
-          <section className="bento-card flex flex-col overflow-hidden lg:max-h-full lg:min-h-0">
+        {/* 4. Bottom Section: Slot capped to remaining cockpit height; card shrinks < 1800px, anchors to bottom >= 1800px */}
+        <FluidItem delay={0.2} className="dashboard-audit-slot flex flex-col lg:min-h-0 lg:flex-1">
+          <section className="bento-card dashboard-audit-card flex flex-col overflow-hidden lg:max-h-full lg:min-h-0">
             <div className="dashboard-panel-head">
               <div className="flex min-w-0 items-center gap-2">
                 <SlidersHorizontal

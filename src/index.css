@@ -112,19 +112,6 @@
   [role="tab"] {
     touch-action: manipulation;
   }
-
-  /* Progressive rem scaling strictly for large/QHD monitors (zero CSS zoom, <1850px untouched) */
-  @media (min-width: 1850px) {
-    html {
-      font-size: 17.5px;
-    }
-  }
-
-  @media (min-width: 2250px) {
-    html {
-      font-size: 19.5px;
-    }
-  }
 }
 
 @layer components {
@@ -769,13 +756,6 @@
     }
   }
 
-  /* Wide / QHD Monitors (>= 1850px): Scale middle chart & breach alerts height proportionally */
-  @media (min-width: 1850px) {
-    .dashboard-middle-row {
-      height: clamp(280px, 31vh, 390px);
-    }
-  }
-
   /* =====================================================================
      Inputs, Tables & Scrollbars
      ===================================================================== */
@@ -867,5 +847,107 @@
   .auth-primary-btn::after,
   .ghost-metal-btn::before {
     transition: none !important;
+  }
+}
+
+/* =====================================================================
+   Large / Wide Screens (>= 1800px ONLY — Laptop/Mobile < 1800px 100% Untouched)
+   Balanced ~75% Centered Cockpit With 5% / 8.5% / 34% / 44% Row Proportions
+   ===================================================================== */
+@media (min-width: 1800px) {
+  html {
+    font-size: 16.5px;
+  }
+
+  .dashboard-shell {
+    width: 75vw;
+    max-width: 1960px;
+    margin-inline: auto;
+    padding-inline: 0;
+    padding-block: 1.25rem;
+    gap: 1rem;
+  }
+
+  .dashboard-navbar {
+    min-height: clamp(54px, 5vh, 72px);
+    padding: 0.75rem 1.25rem;
+  }
+
+  .dashboard-kpi-grid {
+    gap: 1rem;
+  }
+
+  .dashboard-kpi-card {
+    min-height: clamp(88px, 8.5vh, 122px);
+    padding: 1rem 1.25rem;
+  }
+
+  .dashboard-kpi-num {
+    font-size: clamp(1.65rem, 1.45vw, 2rem);
+    line-height: 1.1;
+  }
+
+  .dashboard-middle-row {
+    height: clamp(340px, 34vh, 460px);
+    grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .dashboard-middle-chart,
+  .dashboard-middle-alerts {
+    grid-column: span 1 / span 1;
+  }
+
+  .dashboard-panel-head {
+    padding: 0.875rem 1.25rem;
+  }
+
+  .dashboard-chart-well {
+    padding: 1.25rem;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .dashboard-alerts-scroll {
+    padding: 1.25rem;
+  }
+
+  .dashboard-audit-slot {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .dashboard-audit-card {
+    height: 100%;
+    max-height: none;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .dashboard-ops-shell {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .dashboard-ops-toolbar {
+    padding: 0.875rem 1.25rem;
+  }
+
+  .dashboard-table-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 0;
+  }
+
+  .dashboard-ops-table th,
+  .dashboard-ops-table td {
+    padding: 0.875rem 1.25rem;
+  }
+}
+
+@media (min-width: 2250px) {
+  html {
+    font-size: 17px;
   }
 }
